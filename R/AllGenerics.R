@@ -466,10 +466,11 @@ setGeneric(
 #'     xx <- pairwise_termsim(xx)
 #'     treeplot(xx)
 #'
-#'     # use `geneClusterPanel` to change the gene cluster panel.
-#'     treeplot(xx, geneClusterPanel = "dotplot")
+#'     # use `cluster_panel` to change the gene cluster panel.
+#'     treeplot(xx, cluster_panel = "heatMap", heatmap_col_width = 0.2)
+#'     treeplot(xx, cluster_panel = "dotplot")
 #'
-#'     treeplot(xx, geneClusterPanel = "pie")
+#'     treeplot(xx, cluster_panel = "pie")
 #'    }
 setGeneric("treeplot", function(x, ...) {
     standardGeneric("treeplot")
