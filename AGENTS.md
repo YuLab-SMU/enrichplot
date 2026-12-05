@@ -88,6 +88,48 @@ Use these rules instead:
    features should assert the intended user-visible behavior under the new interface,
    not merely that the legacy internal route can still be reached.
 
+## Responding to issues about legacy arguments
+
+`cnetplot()`, `emapplot()`, `ssplot()` and their neighbours were rebuilt on
+`ggtangle` and the current plotting core. Arguments from the `ggraph` era
+(`categorySize`, `circular`, `colorEdge`, `pie`, `split`, `includeAll`, `group`, ...)
+are therefore missing or re-spelled, and issues about them are normal traffic.
+
+When a report says "my old call no longer works", **do not start by re-implementing
+the old argument.** Triage first, and answer the issue with the outcome:
+
+1. **Can the current API already do the job?** Read the current signature
+   (R/cnetplot.R, R/emapplot.R), `NEWS.md`, and the ggtangle/enrichit semantics
+   before replying. Most reports are a spelling problem, not a missing capability:
+   - `categorySize = "p.adjust"` -> `categorySizeBy = "p.adjust"`
+   - `circular = TRUE` -> `layout = "layout_circular"`
+   - `colorEdge = TRUE` -> `color_edge = "category"` (only while `color_edge` is
+     still at its `"grey"` default; the legacy value never overrides it)
+   - `group = TRUE` -> `node_label = "category_grouped"`
+   If the new argument covers the case, reply with the new spelling. Add a
+   compatibility shim only when old calls are common enough that silence would hurt
+   more than a deprecation warning.
+2. **If it cannot: should the capability exist at all?** Judge it against the
+   interface rules above: does it serve a real user workflow, or does it only mirror
+   the old backend? A narrow `ggraph`-era knob that today's architecture does not
+   naturally express is legitimately dropped — say so and give the closest supported
+   path. Missing low-value complexity is acceptable; restoring it for parity is not.
+3. **If it should: build it as a current-style argument, then map the old name onto
+   it.** The feature takes today's naming, semantics, and shared vocabulary (one
+   concept per parameter, no legacy boolean bundles). The old name may survive only
+   as a shim that translates into the new formal and warns
+   (`yulab_warn(..., class = "deprecated<Argument>Argument")`), never as a second
+   first-class argument with its own semantics.
+   - A legacy name that is a *prefix* of the new formal binds to it before `...`
+     is ever seen (`categorySize` -> `categorySizeBy`, bug pattern 10), so the shim
+     has to handle the value at the new formal.
+4. **Test the migration, not the legacy call.** Assert the translated result under
+   the new interface, including `ggplot_build()`, not that the old internal route
+   is still reachable.
+
+Record the decision so the same report is not re-decided: user-visible migrations
+and removals in `NEWS.md`, and any pattern that would otherwise be re-derived here.
+
 ## Testing
 
 - `testthat`, edition 3. Run: `Rscript -e 'setwd("<repo>"); devtools::load_all("."); testthat::test_local(".")'`.
