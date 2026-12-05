@@ -16,6 +16,12 @@ setMethod("treeplot", signature(x = "gseaResult"), function(x, ...) {
 })
 
 #' @rdname treeplot
+#' @details
+#' For `compareClusterResult` with `cluster_panel = "heatMap"`, the heatmap
+#' widens as more columns are added. Set `heatmap_col_width` to a positive
+#' number to specify the width of each column as a fraction of the tree's
+#' horizontal span. Labels are horizontal for up to two columns and vertical
+#' for more columns. Set `colnames_angle` to override the angle in degrees.
 #' @exportMethod treeplot
 setMethod("treeplot", signature(x = "compareClusterResult"), function(x, ...) {
     treeplot_compareCluster(x, ...)
@@ -216,7 +222,10 @@ treeplot_internal <- function(
 #' @param pie proportion method for pie charts ("equal" or "Count")
 #' @param cluster_panel panel type for clusters ("pie", "heatMap", or "dotplot")
 #' @param legend_n number of legend items for pie charts
-#' @param colnames_angle angle for column names in heatmaps
+#' @param colnames_angle column label angle in degrees. `NULL` uses the default
+#'   for the selected panel.
+#' @param heatmap_col_width width of each heatmap column relative to the tree's
+#'   horizontal span. `NULL` sizes columns automatically.
 #' @importFrom ggtree gheatmap
 #' @importFrom scatterpie geom_scatterpie geom_scatterpie_legend
 #' @importFrom ggnewscale new_scale_fill new_scale_colour
@@ -240,7 +249,8 @@ treeplot_compareCluster <- function(
     pie = "equal",
     cluster_panel = "pie",
     legend_n = 3,
-    colnames_angle = 0
+    colnames_angle = NULL,
+    heatmap_col_width = NULL
 ) {
     # Prepare data for compareClusterResult
     y <- fortify(
@@ -281,6 +291,29 @@ treeplot_compareCluster <- function(
         count = merged_ggData[names(clus), "Count"]
     )
 
+    n_columns <- ncol(ID_Cluster_mat)
+    heatmap_width <- 0
+    label_offset <- 0
+    if (cluster_panel == "heatMap") {
+        if (is.null(heatmap_col_width)) {
+            heatmap_width <- max(0.5, n_columns / 8)
+        } else {
+            if (length(heatmap_col_width) != 1L || !is.numeric(heatmap_col_width) ||
+                !is.finite(heatmap_col_width) || heatmap_col_width <= 0) {
+                stop(
+                    "`heatmap_col_width` must be a positive finite number.",
+                    call. = FALSE
+                )
+            }
+            heatmap_width <- n_columns * heatmap_col_width
+        }
+        # gheatmap centers the first tile one column width past the tree.
+        label_offset <- heatmap_width * (1 + 0.5 / n_columns)
+    }
+    if (is.null(colnames_angle)) {
+        colnames_angle <- if (cluster_panel == "heatMap" && n_columns > 2L) 90 else 0
+    }
+
     # Create base tree plot
     p <- create_tree_plot(
         hc = hc,
@@ -296,6 +329,7 @@ treeplot_compareCluster <- function(
         color_var = color,
         tiplab_offset = tiplab_offset,
         cladelab_offset = cladelab_offset,
+        label_offset = label_offset,
         add_tippoint = FALSE # Don't add tip points for compareCluster
     )
 
@@ -308,7 +342,8 @@ treeplot_compareCluster <- function(
         color = color,
         legend_n = legend_n,
         colnames_angle = colnames_angle,
-        hexpand = hexpand
+        hexpand = hexpand,
+        heatmap_width = heatmap_width
     )
 
     return(p)
@@ -324,6 +359,7 @@ treeplot_compareCluster <- function(
 #' @param legend_n legend items count
 #' @param colnames_angle column names angle
 #' @param hexpand expand ratio
+#' @param heatmap_width total heatmap width relative to the tree's span
 #' @importFrom rlang sym
 #' @noRd
 add_cluster_panel <- function(
@@ -334,7 +370,8 @@ add_cluster_panel <- function(
     color,
     legend_n,
     colnames_angle,
-    hexpand
+    hexpand,
+    heatmap_width
 ) {
     p_data <- as.data.frame(p$data)
     p_data <- p_data[which(!is.na(p_data$label)), ]
@@ -376,6 +413,7 @@ add_cluster_panel <- function(
             heatMapData$Description %in% rownames(ID_Cluster_mat),
         ]
 
+        ID_Cluster_mat[] <- NA_real_
         for (i in seq_len(nrow(heatMapData))) {
             ID_Cluster_mat[
                 heatMapData[i, "Description"],
@@ -386,13 +424,34 @@ add_cluster_panel <- function(
         p <- ggtree::gheatmap(
             p + ggnewscale::new_scale_fill(),
             ID_Cluster_mat,
-            colnames_angle = colnames_angle,
-            width = 0.5
-        ) +
+            colnames = FALSE,
+            width = heatmap_width
+        )
+        # Newer ggtree versions store column positions in data_axis.
+        column_positions <- attr(p, "data_axis", exact = TRUE)
+        if (is.null(column_positions)) {
+            positions <- ggtree::get_heatmap_column_position(p)
+            column_positions <- data.frame(from = positions$label, to = positions$x)
+        }
+
+        # Axis labels reserve space below the tiles, including for long names.
+        p <- p +
+            scale_x_continuous(
+                breaks = column_positions$to,
+                labels = as.character(column_positions$from),
+                guide = ggplot2::guide_axis(angle = colnames_angle)
+            ) +
+            theme(
+                axis.text.x = element_text(
+                    size = 9, color = "black", margin = ggplot2::margin(t = 3)
+                ),
+                legend.location = "plot"
+            ) +
             set_enrichplot_color(
                 type = "fill",
                 transform = "log10",
-                name = color
+                name = color,
+                na.value = "grey90"
             )
     } else if (cluster_panel == "dotplot") {
         # Add dotplot panel
@@ -450,6 +509,7 @@ add_cluster_panel <- function(
 #' @param tiplab_offset tip label offset
 #' @param cladelab_offset clade label offset
 #' @param add_tippoint whether to add tip points (default: TRUE)
+#' @param label_offset extra space for labels, relative to the tree's span
 #' @noRd
 #' @importFrom ggfun %<+%
 create_tree_plot <- function(
@@ -468,7 +528,8 @@ create_tree_plot <- function(
     split_var = NULL,
     tiplab_offset = 0.2,
     cladelab_offset,
-    add_tippoint = TRUE
+    add_tippoint = TRUE,
+    label_offset = 0
 ) {
     # Set colors
     cluster_levels <- paste0("cluster_", sort(unique(as.numeric(clus))))
@@ -483,6 +544,7 @@ create_tree_plot <- function(
 
     # Create base tree
     p <- ggtree(hc, hang = -1, branch.length = "none")
+    label_shift <- label_offset * diff(range(p$data$x, na.rm = TRUE))
 
     # Group nodes
     dat <- data.frame(
@@ -519,7 +581,7 @@ create_tree_plot <- function(
             extend,
             align,
             split_var = split_var,
-            offset = cladelab_offset
+            offset = cladelab_offset + label_shift
         )
     }
 
@@ -540,9 +602,16 @@ create_tree_plot <- function(
         }
     }
 
+    tip_mapping <- NULL
+    if (hilight && label_offset > 0) {
+        # A highlighted single-tip clade already has a label beside its bar.
+        singleton_clades <- intersect(clades, p$data$node[p$data$isTip])
+        tip_mapping <- aes(subset = !(.data$node %in% !!singleton_clades))
+    }
     p <- p +
         geom_tiplab(
-            offset = tiplab_offset,
+            mapping = tip_mapping,
+            offset = tiplab_offset + label_shift,
             hjust = 0,
             size = fontsize_tiplab
         )

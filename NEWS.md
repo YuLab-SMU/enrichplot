@@ -1,5 +1,8 @@
 # enrichplot 2.0.0
 
++ `treeplot()` heatmaps grow with the number of columns and rotate column
+  labels for more than two groups. Use `heatmap_col_width` to set the
+  column width relative to the tree span (#274, 2026-12-04, Fri).
 + Bioconductor RELEASE_3_24 (2026-11-25, Wed)
 
 # enrichplot 1.99.8

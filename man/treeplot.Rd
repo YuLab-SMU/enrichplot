@@ -88,6 +88,12 @@ Creates hierarchical tree visualization of enriched terms based on similarity
 This function visualizes gene sets as a tree.
 Gene sets with high similarity tend to cluster together, making it easier
 for interpretation.
+
+For \code{compareClusterResult} with \code{cluster_panel = "heatMap"}, the heatmap
+widens as more columns are added. Set \code{heatmap_col_width} to a positive
+number to specify the width of each column as a fraction of the tree's
+horizontal span. Labels are horizontal for up to two columns and vertical
+for more columns. Set \code{colnames_angle} to override the angle in degrees.
 }
 \examples{
 \dontrun{
@@ -128,9 +134,10 @@ for interpretation.
     xx <- pairwise_termsim(xx)
     treeplot(xx)
 
-    # use `geneClusterPanel` to change the gene cluster panel.
-    treeplot(xx, geneClusterPanel = "dotplot")
+    # use `cluster_panel` to change the gene cluster panel.
+    treeplot(xx, cluster_panel = "heatMap", heatmap_col_width = 0.2)
+    treeplot(xx, cluster_panel = "dotplot")
 
-    treeplot(xx, geneClusterPanel = "pie")
+    treeplot(xx, cluster_panel = "pie")
    }
 }

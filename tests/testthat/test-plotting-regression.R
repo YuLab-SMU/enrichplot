@@ -493,7 +493,51 @@ test_that("grouped emapplot() / ssplot() render without ggforce", {
 test_that("treeplot compareCluster heatMap panels run", {
     x <- pairwise_termsim(mock_comparecluster_result(), method = "JC")
 
-    expect_ggplot(treeplot(x, showCategory = 2, cluster_panel = "heatMap"))
+    p <- treeplot(x, showCategory = 2, cluster_panel = "heatMap")
+    expect_ggplot(p)
+    axis <- p$scales$get_scales("x")
+    expect_equal(axis$guide$params$angle, 0)
+    expect_equal(diff(axis$breaks), 0.25 * diff(range(p$data$x)))
+})
+
+test_that("treeplot heatMap leaves room for columns and labels", {
+    x <- mock_comparecluster_result()
+    groups <- names(x@geneClusters)
+    extra_groups <- paste0("Treatment group ", 3:12)
+    x@geneClusters[extra_groups] <- rep(x@geneClusters[1], length(extra_groups))
+    result <- x@compareClusterResult
+    first_group <- result[result$Cluster == groups[1], ]
+    x@compareClusterResult <- do.call(rbind, c(list(result), lapply(
+        extra_groups, function(group) transform(first_group, Cluster = group)
+    )))
+    x <- pairwise_termsim(x, method = "JC")
+
+    p <- treeplot(x, showCategory = 2, cluster_panel = "heatMap")
+    expect_ggplot(p)
+    axis <- p$scales$get_scales("x")
+    tree_span <- diff(range(p$data$x))
+    expect_setequal(axis$labels, c(groups, extra_groups))
+    expect_equal(axis$guide$params$angle, 90)
+    expect_equal(diff(sort(axis$breaks)), rep(tree_span / 8, 11))
+
+    layers <- ggplot2::ggplot_build(p)$data
+    tip_labels <- Filter(function(d) {
+        "label" %in% names(d) && setequal(d$label, rownames(x@termsim))
+    }, layers)
+    expect_length(tip_labels, 1)
+    tile_right <- max(axis$breaks) + tree_span / 16
+    expect_true(all(vapply(tip_labels, function(d) all(d$x > tile_right), logical(1))))
+
+    p <- treeplot(x, showCategory = 2, cluster_panel = "heatMap",
+                  heatmap_col_width = 0.2, colnames_angle = 0)
+    expect_ggplot(p)
+    axis <- p$scales$get_scales("x")
+    expect_equal(axis$guide$params$angle, 0)
+    expect_equal(diff(sort(axis$breaks)), rep(0.2 * tree_span, 11))
+    expect_error(
+        treeplot(x, showCategory = 2, cluster_panel = "heatMap", heatmap_col_width = 0),
+        "heatmap_col_width"
+    )
 })
 
 test_that("treeplot compareCluster dotplot panels run", {
