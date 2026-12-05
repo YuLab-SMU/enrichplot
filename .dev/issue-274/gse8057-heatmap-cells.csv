@@ -1,0 +1,85 @@
+"term","column","p_adjust"
+"response to sterol depletion","oxaliplatin 24h",NA
+"regulation of dendritic spine development","oxaliplatin 24h",NA
+"DNA replication","oxaliplatin 24h",1.66723535836641e-18
+"myeloid cell homeostasis","oxaliplatin 24h",0.00019651917966604
+"G1/S transition of mitotic cell cycle","oxaliplatin 24h",1.4751219299086e-08
+"mitotic cell cycle phase transition","oxaliplatin 24h",1.93109355237092e-20
+"regulation of cell cycle phase transition","oxaliplatin 24h",1.66723535836641e-18
+"regulation of mitotic cell cycle phase transition","oxaliplatin 24h",2.31721270710927e-16
+"signal transduction in response to DNA damage","oxaliplatin 24h",3.34495938510251e-11
+"mitotic cell cycle checkpoint signaling","oxaliplatin 24h",1.32273869386506e-17
+"cell cycle checkpoint signaling","oxaliplatin 24h",5.00156870513041e-19
+"negative regulation of cell cycle phase transition","oxaliplatin 24h",5.25439311954347e-18
+"response to sterol depletion","cisplatin 6h",NA
+"regulation of dendritic spine development","cisplatin 6h",0.0230954428864678
+"DNA replication","cisplatin 6h",NA
+"myeloid cell homeostasis","cisplatin 6h",NA
+"G1/S transition of mitotic cell cycle","cisplatin 6h",0.00656218294372766
+"mitotic cell cycle phase transition","cisplatin 6h",8.51739386212012e-05
+"regulation of cell cycle phase transition","cisplatin 6h",0.00114510712679124
+"regulation of mitotic cell cycle phase transition","cisplatin 6h",0.00114510712679124
+"signal transduction in response to DNA damage","cisplatin 6h",0.00073006754123882
+"mitotic cell cycle checkpoint signaling","cisplatin 6h",0.0232256719081582
+"cell cycle checkpoint signaling","cisplatin 6h",0.0443272672233224
+"negative regulation of cell cycle phase transition","cisplatin 6h",0.0307882213609286
+"response to sterol depletion","cisplatin 24h",NA
+"regulation of dendritic spine development","cisplatin 24h",NA
+"DNA replication","cisplatin 24h",0.0141586612552627
+"myeloid cell homeostasis","cisplatin 24h",0.000510553675368902
+"G1/S transition of mitotic cell cycle","cisplatin 24h",0.0380102014436736
+"mitotic cell cycle phase transition","cisplatin 24h",0.00140512529139737
+"regulation of cell cycle phase transition","cisplatin 24h",NA
+"regulation of mitotic cell cycle phase transition","cisplatin 24h",NA
+"signal transduction in response to DNA damage","cisplatin 24h",0.0230553296472665
+"mitotic cell cycle checkpoint signaling","cisplatin 24h",0.0340181540624341
+"cell cycle checkpoint signaling","cisplatin 24h",NA
+"negative regulation of cell cycle phase transition","cisplatin 24h",NA
+"response to sterol depletion","oxaliplatin 2h",NA
+"regulation of dendritic spine development","oxaliplatin 2h",NA
+"DNA replication","oxaliplatin 2h",NA
+"myeloid cell homeostasis","oxaliplatin 2h",NA
+"G1/S transition of mitotic cell cycle","oxaliplatin 2h",0.00475045568819299
+"mitotic cell cycle phase transition","oxaliplatin 2h",0.033970142771879
+"regulation of cell cycle phase transition","oxaliplatin 2h",NA
+"regulation of mitotic cell cycle phase transition","oxaliplatin 2h",NA
+"signal transduction in response to DNA damage","oxaliplatin 2h",NA
+"mitotic cell cycle checkpoint signaling","oxaliplatin 2h",NA
+"cell cycle checkpoint signaling","oxaliplatin 2h",NA
+"negative regulation of cell cycle phase transition","oxaliplatin 2h",NA
+"response to sterol depletion","cisplatin 2h",NA
+"regulation of dendritic spine development","cisplatin 2h",0.0173303521771559
+"DNA replication","cisplatin 2h",NA
+"myeloid cell homeostasis","cisplatin 2h",NA
+"G1/S transition of mitotic cell cycle","cisplatin 2h",NA
+"mitotic cell cycle phase transition","cisplatin 2h",NA
+"regulation of cell cycle phase transition","cisplatin 2h",NA
+"regulation of mitotic cell cycle phase transition","cisplatin 2h",NA
+"signal transduction in response to DNA damage","cisplatin 2h",NA
+"mitotic cell cycle checkpoint signaling","cisplatin 2h",NA
+"cell cycle checkpoint signaling","cisplatin 2h",NA
+"negative regulation of cell cycle phase transition","cisplatin 2h",NA
+"response to sterol depletion","cisplatin 0h",0.0193896863799829
+"regulation of dendritic spine development","cisplatin 0h",NA
+"DNA replication","cisplatin 0h",NA
+"myeloid cell homeostasis","cisplatin 0h",NA
+"G1/S transition of mitotic cell cycle","cisplatin 0h",NA
+"mitotic cell cycle phase transition","cisplatin 0h",NA
+"regulation of cell cycle phase transition","cisplatin 0h",NA
+"regulation of mitotic cell cycle phase transition","cisplatin 0h",NA
+"signal transduction in response to DNA damage","cisplatin 0h",NA
+"mitotic cell cycle checkpoint signaling","cisplatin 0h",NA
+"cell cycle checkpoint signaling","cisplatin 0h",NA
+"negative regulation of cell cycle phase transition","cisplatin 0h",NA
+"response to sterol depletion","oxaliplatin 6h",NA
+"regulation of dendritic spine development","oxaliplatin 6h",NA
+"DNA replication","oxaliplatin 6h",NA
+"myeloid cell homeostasis","oxaliplatin 6h",NA
+"G1/S transition of mitotic cell cycle","oxaliplatin 6h",NA
+"mitotic cell cycle phase transition","oxaliplatin 6h",0.025874511321108
+"regulation of cell cycle phase transition","oxaliplatin 6h",NA
+"regulation of mitotic cell cycle phase transition","oxaliplatin 6h",NA
+"signal transduction in response to DNA damage","oxaliplatin 6h",0.025874511321108
+"mitotic cell cycle checkpoint signaling","oxaliplatin 6h",NA
+"cell cycle checkpoint signaling","oxaliplatin 6h",NA
+"negative regulation of cell cycle phase transition","oxaliplatin 6h",NA
