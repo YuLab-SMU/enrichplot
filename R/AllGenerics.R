@@ -384,7 +384,9 @@ setGeneric(
 #' @rdname upsetplot-methods
 #' @title upsetplot method
 #' @param x object
-#' @param n number of categories to be plotted
+#' @param showCategory number of categories to be plotted, or a character
+#'   vector of term IDs / descriptions / labels to display
+#' @param n alias for `showCategory`, kept for backward compatibility
 #' @param type one of 'boxplot' or 'violin' for `gseaResult` / `mnseaResult`
 #' @param layer Optional `mnsea` layer. When `NULL`, use collapsed scores.
 #' @param value score summary to display for overlapping features.
@@ -397,12 +399,13 @@ setGeneric(
     "upsetplot",
     function(
         x,
-        n = 10,
+        showCategory = 10,
         type = "boxplot",
         layer = NULL,
         value = c("score", "abs_score"),
         core_enrichment = FALSE,
-        ...
+        ...,
+        n = NULL
     ) {
         standardGeneric("upsetplot")
     }

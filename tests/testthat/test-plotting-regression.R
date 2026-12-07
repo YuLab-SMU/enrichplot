@@ -418,12 +418,51 @@ test_that("heatplot.enrichResult runs with and without foldChange", {
 })
 
 test_that("upsetplot methods run", {
-    expect_ggplot(upsetplot(make_rich_enrich_result(), n = 4))
-    expect_ggplot(upsetplot(make_rich_gsea_result(), n = 3))
+    expect_ggplot(upsetplot(make_rich_enrich_result(), showCategory = 4))
+    expect_ggplot(upsetplot(make_rich_gsea_result(), showCategory = 3))
+})
+
+test_that("upsetplot accepts term vectors via showCategory for all methods", {
+    want <- c("cell cycle DNA replication", "immune response regulation")
+    p_enrich <- upsetplot(
+        make_rich_enrich_result(),
+        showCategory = c("T2", "immune response regulation")
+    )
+    p_gsea <- upsetplot(
+        make_rich_gsea_result(),
+        showCategory = c("T2", "fatty acid beta-oxidation")
+    )
+    p_mnsea <- upsetplot(
+        mock_mnsea_result(),
+        showCategory = c("T1", "Pathway 2")
+    )
+
+    expect_ggplot(p_enrich)
+    expect_ggplot(p_gsea)
+    expect_ggplot(p_mnsea)
+    expect_setequal(
+        sort(unique(unlist(p_enrich$data$Description))),
+        sort(want)
+    )
+    expect_setequal(
+        sort(unique(unlist(p_gsea$data$Description))),
+        sort(c("immune response regulation", "fatty acid beta-oxidation"))
+    )
+    expect_setequal(
+        sort(unique(unlist(p_mnsea$data$Description))),
+        sort(c("Pathway 1", "Pathway 2"))
+    )
+})
+
+test_that("upsetplot keeps n as a synonym for showCategory", {
+    for (selection in list(3, c("T2", "T4"))) {
+        expect_ggplot(upsetplot(make_rich_enrich_result(), n = selection))
+        expect_ggplot(upsetplot(make_rich_gsea_result(), n = selection))
+    }
 })
 
 test_that("upsetplot.gseaResult boxplots do not duplicate outliers", {
-    p <- upsetplot(make_rich_gsea_result(), n = 3, type = "boxplot")
+    p <- upsetplot(make_rich_gsea_result(), showCategory = 3, type = "boxplot")
 
     expect_identical(p$layers[[1]]$geom_params$outlier_gp$shape, NA)
 })
@@ -440,7 +479,7 @@ test_that("upsetplot.gseaResult remaps fold changes for readable objects", {
         collapse = "/"
     )
 
-    p <- upsetplot(x, n = 3)
+    p <- upsetplot(x, showCategory = 3)
 
     expect_false(anyNA(p$data$foldChange))
     expect_true(all(grepl("^SYM", p$data$gene)))

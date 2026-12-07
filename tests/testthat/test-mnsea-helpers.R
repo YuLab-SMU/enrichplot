@@ -237,7 +237,7 @@ test_that("ridgeplot mnseaResult rejects multi-layer requests", {
 test_that("upsetplot works for mnseaResult with collapsed scores", {
     x <- mock_mnsea_result()
     df <- build_mnsea_upset_df(x, n = 2)
-    p <- upsetplot(x, n = 2)
+    p <- upsetplot(x, showCategory = 2)
 
     expect_s3_class(p, "ggplot")
     expect_true(all(c("Feature", "score", "abs_score", "layer", "Description") %in% colnames(df)))
@@ -247,7 +247,7 @@ test_that("upsetplot works for mnseaResult with collapsed scores", {
 
 test_that("upsetplot.mnseaResult boxplots do not duplicate outliers", {
     x <- mock_mnsea_result()
-    p <- upsetplot(x, n = 2, type = "boxplot")
+    p <- upsetplot(x, showCategory = 2, type = "boxplot")
 
     expect_identical(p$layers[[1]]$geom_params$outlier_gp$shape, NA)
 })
@@ -255,7 +255,7 @@ test_that("upsetplot.mnseaResult boxplots do not duplicate outliers", {
 test_that("upsetplot mnseaResult supports single-layer feature overlap", {
     x <- mock_mnsea_result()
     df <- build_mnsea_upset_df(x, n = 2, layer = "protein", value = "abs_score")
-    p <- upsetplot(x, n = 2, layer = "protein", value = "abs_score")
+    p <- upsetplot(x, showCategory = 2, layer = "protein", value = "abs_score")
 
     expect_s3_class(p, "ggplot")
     expect_equal(unique(as.character(df$layer)), "protein")

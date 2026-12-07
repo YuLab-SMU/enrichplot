@@ -8,6 +8,11 @@
   scale, validates them against the selected `transform`, and fails early with
   an actionable error when the limits fall outside the transform domain (for
   example `limits = c(0, 1)` with `transform = "log10"`) (2026-12-07, Mon)
++ `upsetplot()` now uses `showCategory` as its term-selection argument, matching
+  the rest of the package. It accepts a number or a character vector of term
+  IDs / descriptions / labels for `enrichResult`, `gseaResult` and
+  `mnseaResult`. The old `n` argument stays as a synonym for backward
+  compatibility (2026-12-07, Mon)
 + clarify `dotplot()` circle-size semantics for ORA versus GSEA: `size = "count"`
   now documents that it means foreground genes for ORA and leading-edge/core
   enriched genes for GSEA, not the total pathway size (2026-12-07, Mon)

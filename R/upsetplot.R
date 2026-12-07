@@ -4,7 +4,6 @@
 #'
 #' @rdname upsetplot-methods
 #' @aliases upsetplot,enrichResult,ANY-method
-#' @param n number of categories to be plotted
 #' @param ... additional parameters
 #' @author Guangchuang Yu
 #' @exportMethod upsetplot
@@ -15,34 +14,53 @@
 #' de <- names(geneList)[1:100]
 #' x <- enrichDO(de)
 #' upsetplot(x, 8)
+#' upsetplot(x, c("DOID:10494", "DOID:3347"))
 #' }
 setMethod("upsetplot", signature(x="enrichResult"),
           function(
               x,
-              n = 10,
+              showCategory = 10,
               type = "boxplot",
               layer = NULL,
               value = c("score", "abs_score"),
               core_enrichment = FALSE,
-              ...
+              ...,
+              n = NULL
           ) {
-              upsetplot.enrichResult(x, n, ...)
+              if (!is.null(n)) showCategory <- n
+              upsetplot.enrichResult(x, n = showCategory, ...)
           })
 
 #' @rdname upsetplot-methods
 #' @aliases upsetplot,gseaResult
 #' @exportMethod upsetplot
+#' @examples
+#' \dontrun{
+#' library(clusterProfiler)
+#' data(geneList, package = "DOSE")
+#' t2g <- data.frame(
+#'     term = rep(c("HALLMARK_TNFA_SIGNALING_VIA_NFKB", "HALLMARK_HYPOXIA"), c(4, 4)),
+#'     gene = names(geneList)[1:8]
+#' )
+#' gsea <- GSEA(geneList, TERM2GENE = t2g, pvalueCutoff = 1,
+#'              minGSSize = 1, maxGSSize = 500)
+#' upsetplot(gsea, 4)
+#' ## term IDs / descriptions / labels work too
+#' upsetplot(gsea, c("HALLMARK_HYPOXIA"))
+#' }
 setMethod("upsetplot", signature(x="gseaResult"),
           function(
               x,
-              n = 10,
+              showCategory = 10,
               type = "boxplot",
               layer = NULL,
               value = c("score", "abs_score"),
               core_enrichment = FALSE,
-              ...
+              ...,
+              n = NULL
           ) {
-              upsetplot.gseaResult(x, n, type = type, ...)
+              if (!is.null(n)) showCategory <- n
+              upsetplot.gseaResult(x, n = showCategory, type = type, ...)
           })
 
 #' @rdname upsetplot-methods
@@ -54,16 +72,18 @@ setMethod("upsetplot", signature(x="gseaResult"),
 setMethod("upsetplot", signature(x="mnseaResult"),
           function(
               x,
-              n = 10,
+              showCategory = 10,
               type = "boxplot",
               layer = NULL,
               value = c("score", "abs_score"),
               core_enrichment = FALSE,
-              ...
+              ...,
+              n = NULL
           ) {
+              if (!is.null(n)) showCategory <- n
               upsetplot.mnseaResult(
                   x,
-                  n = n,
+                  n = showCategory,
                   type = type,
                   layer = layer,
                   value = value,
@@ -74,33 +94,10 @@ setMethod("upsetplot", signature(x="mnseaResult"),
 
 
 #' @importFrom rlang check_installed
-upsetplot.enrichResult <- function(x, n=10, ...) {
-    df <- as.data.frame(x)
-    id <- df$ID[1:n]
-    des <- df$Description[1:n]
-    glist <- geneInCategory(x)[id]
-    names(glist) <- des
-    ## g <- unique(unlist(glist))
+upsetplot.enrichResult <- function(x, n = 10, ...) {
+    selected <- select_terms(x, n)
+    glist <- as_plot_geneSets(selected$geneSets)
 
-
-    ## dat <- matrix(0, nrow=length(g), ncol=length(id))
-    ## rownames(dat) <- g
-    ## for (i in 1:length(id)) {
-    ##     dat[glist[[i]], i] <- 1
-    ## }
-    ## colnames(dat) <- des
-
-    ## ## cols <- ggtree:::color_scale("red", "blue")
-    ## ## pv <- df$pvalue[1:n]
-    ## ## idx <- sapply(pv, function(p) DOSE:::getIdx(p, min(pv), max(pv)))
-
-    ## ## sets.bar.color = cols[idx],
-
-    ## ## UpSetR <- "UpSetR"
-    ## ## require(UpSetR, character.only = TRUE)
-    ## ## upset <- eval(parse(text="upset"))
-
-    ## upsetR::upset(as.data.frame(dat), nsets=n, ...)
     d <- list2df(glist)
     require_suggested(c('tibble', 'ggupset'), 'for `upsetplot()`.')
     res <- tibble::tibble(Description = split(d[,1], d[,2]))

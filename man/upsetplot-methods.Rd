@@ -13,48 +13,53 @@
 \usage{
 upsetplot(
   x,
-  n = 10,
+  showCategory = 10,
   type = "boxplot",
   layer = NULL,
   value = c("score", "abs_score"),
   core_enrichment = FALSE,
-  ...
+  ...,
+  n = NULL
 )
 
 \S4method{upsetplot}{enrichResult}(
   x,
-  n = 10,
+  showCategory = 10,
   type = "boxplot",
   layer = NULL,
   value = c("score", "abs_score"),
   core_enrichment = FALSE,
-  ...
+  ...,
+  n = NULL
 )
 
 \S4method{upsetplot}{gseaResult}(
   x,
-  n = 10,
+  showCategory = 10,
   type = "boxplot",
   layer = NULL,
   value = c("score", "abs_score"),
   core_enrichment = FALSE,
-  ...
+  ...,
+  n = NULL
 )
 
 \S4method{upsetplot}{mnseaResult}(
   x,
-  n = 10,
+  showCategory = 10,
   type = "boxplot",
   layer = NULL,
   value = c("score", "abs_score"),
   core_enrichment = FALSE,
-  ...
+  ...,
+  n = NULL
 )
 }
 \arguments{
 \item{x}{object}
 
-\item{n}{number of categories to be plotted}
+\item{showCategory}{number of categories to be plotted, or a character
+vector of term IDs / descriptions / labels to display}
 
 \item{type}{one of 'boxplot' or 'violin' for \code{gseaResult} / \code{mnseaResult}}
 
@@ -65,6 +70,8 @@ upsetplot(
 \item{core_enrichment}{logical. Should only core mnsea features be used?}
 
 \item{...}{additional parameters}
+
+\item{n}{alias for \code{showCategory}, kept for backward compatibility}
 }
 \value{
 plot
@@ -81,6 +88,20 @@ data(geneList)
 de <- names(geneList)[1:100]
 x <- enrichDO(de)
 upsetplot(x, 8)
+upsetplot(x, c("DOID:10494", "DOID:3347"))
+}
+\dontrun{
+library(clusterProfiler)
+data(geneList, package = "DOSE")
+t2g <- data.frame(
+    term = rep(c("HALLMARK_TNFA_SIGNALING_VIA_NFKB", "HALLMARK_HYPOXIA"), c(4, 4)),
+    gene = names(geneList)[1:8]
+)
+gsea <- GSEA(geneList, TERM2GENE = t2g, pvalueCutoff = 1,
+             minGSSize = 1, maxGSSize = 500)
+upsetplot(gsea, 4)
+## term IDs / descriptions / labels work too
+upsetplot(gsea, c("HALLMARK_HYPOXIA"))
 }
 }
 \author{
