@@ -1,3 +1,9 @@
+# enrichplot 2.1.0.001
+
++ clarify `dotplot()` circle-size semantics for ORA versus GSEA: `size = "count"`
+  now documents that it means foreground genes for ORA and leading-edge/core
+  enriched genes for GSEA, not the total pathway size (2026-12-07, Mon)
+
 # enrichplot 2.0.0
 
 + `treeplot()` heatmaps grow with the number of columns and rotate column

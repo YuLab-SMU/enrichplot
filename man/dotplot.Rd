@@ -149,8 +149,8 @@ e.g. 'pvalue', 'p.adjust' or 'qvalue'}
 
 \item{size}{variable used to scale the sizes of categories,
 one of "geneRatio", "Percentage" and "count". When \code{x} is "GeneRatio",
-the size defaults to "count" (number of genes); pass \code{size = "GeneRatio"}
-to scale point size by the enrichment gene ratio instead.}
+the size defaults to "count"; pass \code{size = "GeneRatio"} to scale point
+size by the enrichment gene ratio instead.}
 
 \item{split}{apply \code{showCategory} to each category specified by the 'split', e.g., "ONTOLOGY", "category" and "intersect".  Default is NULL and do nothing}
 
@@ -190,6 +190,12 @@ plot.
 }
 \description{
 Dot plot for enrichment result
+}
+\details{
+For ORA-style results, \code{size = "count"} means the number of input/foreground
+genes annotated to the term. For GSEA results, \code{size = "count"} means the
+number of leading-edge (core enriched) genes, not the total gene-set size in
+the background collection.
 }
 \examples{
 \dontrun{

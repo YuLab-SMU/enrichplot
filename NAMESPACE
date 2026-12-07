@@ -199,8 +199,8 @@ importFrom(grid,
   unit
 )
 importFrom(igraph,
-  'E<-',
-  'V<-',
+  "E<-",
+  "V<-",
   E,
   V,
   add_vertices,

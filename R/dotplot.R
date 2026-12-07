@@ -251,8 +251,8 @@ setMethod(
 #' @param showCategory number of categories to display or a vector of terms.
 #' @param size variable used to scale the sizes of categories,
 #' one of "geneRatio", "Percentage" and "count". When `x` is "GeneRatio",
-#' the size defaults to "count" (number of genes); pass `size = "GeneRatio"`
-#' to scale point size by the enrichment gene ratio instead.
+#' the size defaults to "count"; pass `size = "GeneRatio"` to scale point
+#' size by the enrichment gene ratio instead.
 #' @param split separate result by 'category' variable
 #' @param font.size font size
 #' @param title plot title
@@ -262,6 +262,11 @@ setMethod(
 #' @param orderBy The order of the Y-axis
 #' @param decreasing logical. Should the orderBy order be increasing or decreasing?
 #' @param layer optional layer or layers to retain for `mnseaResult`.
+#' @details
+#' For ORA-style results, `size = "count"` means the number of input/foreground
+#' genes annotated to the term. For GSEA results, `size = "count"` means the
+#' number of leading-edge (core enriched) genes, not the total gene-set size in
+#' the background collection.
 #' @importFrom ggplot2 fortify
 #' @importFrom ggplot2 ggplot
 #' @importFrom ggplot2 aes
