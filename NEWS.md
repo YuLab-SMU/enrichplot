@@ -1,5 +1,9 @@
 # enrichplot 2.1.0.001
 
++ `treeplot()` with `cluster_panel = "heatMap"` keeps the full term label of a
+  single-term cluster instead of replacing it with a truncated cluster label,
+  warns when `heatmap_col_width` is supplied to a panel that does not use it,
+  and no longer prints scale-replacement messages while drawing (2026-12-07, Mon)
 + `set_enrichplot_color()` now accepts explicit `limits` in the original data
   scale, validates them against the selected `transform`, and fails early with
   an actionable error when the limits fall outside the transform domain (for

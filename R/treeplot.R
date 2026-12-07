@@ -22,6 +22,11 @@ setMethod("treeplot", signature(x = "gseaResult"), function(x, ...) {
 #' number to specify the width of each column as a fraction of the tree's
 #' horizontal span. Labels are horizontal for up to two columns and vertical
 #' for more columns. Set `colnames_angle` to override the angle in degrees.
+#' Cells without reported enrichment are drawn in grey. A cluster that holds a
+#' single term gets no clade label, so its term name is shown only once. Long
+#' term names can be clipped at the panel edge: increase `hexpand` to make
+#' room. Clade labels are drawn `cladelab_offset` past the term label anchors,
+#' so they may still overlap long term names; raise `cladelab_offset` as well.
 #' @exportMethod treeplot
 setMethod("treeplot", signature(x = "compareClusterResult"), function(x, ...) {
     treeplot_compareCluster(x, ...)
@@ -225,7 +230,8 @@ treeplot_internal <- function(
 #' @param colnames_angle column label angle in degrees. `NULL` uses the default
 #'   for the selected panel.
 #' @param heatmap_col_width width of each heatmap column relative to the tree's
-#'   horizontal span. `NULL` sizes columns automatically.
+#'   horizontal span. `NULL` uses one eighth of the span per column, with a
+#'   minimum total heatmap width of half the span.
 #' @importFrom ggtree gheatmap
 #' @importFrom scatterpie geom_scatterpie geom_scatterpie_legend
 #' @importFrom ggnewscale new_scale_fill new_scale_colour
@@ -294,15 +300,23 @@ treeplot_compareCluster <- function(
     n_columns <- ncol(ID_Cluster_mat)
     heatmap_width <- 0
     label_offset <- 0
+    if (!is.null(heatmap_col_width) && cluster_panel != "heatMap") {
+        yulab_warn(paste0(
+            "`heatmap_col_width` only applies to `cluster_panel = \"heatMap\"`; ",
+            "it is ignored here."
+        ))
+    }
     if (cluster_panel == "heatMap") {
         if (is.null(heatmap_col_width)) {
+            # Keep the historical half-span total for up to four columns, then
+            # hold each column at one eighth of the span.
             heatmap_width <- max(0.5, n_columns / 8)
         } else {
             if (length(heatmap_col_width) != 1L || !is.numeric(heatmap_col_width) ||
                 !is.finite(heatmap_col_width) || heatmap_col_width <= 0) {
-                stop(
+                yulab_abort(
                     "`heatmap_col_width` must be a positive finite number.",
-                    call. = FALSE
+                    class = "enrichplot_param_error"
                 )
             }
             heatmap_width <- n_columns * heatmap_col_width
@@ -421,38 +435,56 @@ add_cluster_panel <- function(
             ] <- heatMapData[i, color]
         }
 
-        p <- ggtree::gheatmap(
+        # `colnames = FALSE` makes gheatmap() add its own y scale, which
+        # replaces the tree scale and announces that on every call.
+        p <- suppressMessages(ggtree::gheatmap(
             p + ggnewscale::new_scale_fill(),
             ID_Cluster_mat,
             colnames = FALSE,
             width = heatmap_width
-        )
-        # Newer ggtree versions store column positions in data_axis.
+        ))
+        # gheatmap() records the column layout in `data_axis`; older versions
+        # do not, so reproduce its placement (one column width past the tree).
         column_positions <- attr(p, "data_axis", exact = TRUE)
         if (is.null(column_positions)) {
-            positions <- ggtree::get_heatmap_column_position(p)
-            column_positions <- data.frame(from = positions$label, to = positions$x)
+            tree_span <- diff(range(p$data$x, na.rm = TRUE))
+            tile_width <- heatmap_width * tree_span / ncol(ID_Cluster_mat)
+            column_positions <- data.frame(
+                from = colnames(ID_Cluster_mat),
+                to = max(p$data$x, na.rm = TRUE) +
+                    seq_len(ncol(ID_Cluster_mat)) * tile_width
+            )
+        }
+        if (length(column_positions$to) != ncol(ID_Cluster_mat)) {
+            yulab_abort(
+                paste0(
+                    "Could not locate the heatmap columns; ",
+                    "please update ggtree."
+                ),
+                class = "enrichplot_ggtree_error"
+            )
         }
 
         # Axis labels reserve space below the tiles, including for long names.
-        p <- p +
-            scale_x_continuous(
-                breaks = column_positions$to,
-                labels = as.character(column_positions$from),
-                guide = ggplot2::guide_axis(angle = colnames_angle)
-            ) +
-            theme(
-                axis.text.x = element_text(
-                    size = 9, color = "black", margin = ggplot2::margin(t = 3)
-                ),
-                legend.location = "plot"
-            ) +
-            set_enrichplot_color(
-                type = "fill",
-                transform = "log10",
-                name = color,
-                na.value = "grey90"
-            )
+        p <- suppressMessages(
+            p +
+                scale_x_continuous(
+                    breaks = column_positions$to,
+                    labels = as.character(column_positions$from),
+                    guide = ggplot2::guide_axis(angle = colnames_angle)
+                ) +
+                theme(
+                    axis.text.x = element_text(
+                        size = 9, color = "black", margin = ggplot2::margin(t = 3)
+                    )
+                ) +
+                set_enrichplot_color(
+                    type = "fill",
+                    transform = "log10",
+                    name = color,
+                    na.value = "grey90"
+                )
+        )
     } else if (cluster_panel == "dotplot") {
         # Add dotplot panel
         require_suggested('ggtreeExtra', 'for `treeplot(cluster_panel = \"dotplot\")`.')
@@ -581,7 +613,10 @@ create_tree_plot <- function(
             extend,
             align,
             split_var = split_var,
-            offset = cladelab_offset + label_shift
+            offset = cladelab_offset + label_shift,
+            # A single-tip clade already shows its term label; skip the
+            # truncated cluster label that would sit next to it.
+            omit_singleton_labels = label_offset > 0
         )
     }
 
@@ -602,15 +637,8 @@ create_tree_plot <- function(
         }
     }
 
-    tip_mapping <- NULL
-    if (hilight && label_offset > 0) {
-        # A highlighted single-tip clade already has a label beside its bar.
-        singleton_clades <- intersect(clades, p$data$node[p$data$isTip])
-        tip_mapping <- aes(subset = !(.data$node %in% !!singleton_clades))
-    }
     p <- p +
         geom_tiplab(
-            mapping = tip_mapping,
             offset = tiplab_offset + label_shift,
             hjust = 0,
             size = fontsize_tiplab
@@ -629,6 +657,9 @@ create_tree_plot <- function(
 #' @param group_color group colors
 #' @param extend extend length
 #' @param align highlight alignment
+#' @param split_var optional split column
+#' @param offset clade label offset
+#' @param omit_singleton_labels whether to label only clades with several tips
 #' @importFrom ggplot2 scale_fill_manual
 #' @noRd
 add_clade_labels <- function(
@@ -640,7 +671,8 @@ add_clade_labels <- function(
     extend,
     align,
     split_var = NULL,
-    offset
+    offset,
+    omit_singleton_labels = FALSE
 ) {
     # Prepare clade label data
     df <- data.frame(
@@ -686,23 +718,34 @@ add_clade_labels <- function(
         return(p)
     }
 
+    # Single-tip clades keep their term label and skip the cluster label.
+    label_df <- df
+    if (omit_singleton_labels) {
+        tip_nodes <- as.data.frame(p$data)
+        tip_nodes <- tip_nodes$node[tip_nodes$isTip]
+        label_df <- df[!df$node %in% tip_nodes, , drop = FALSE]
+    }
+
     # Add clade labels and highlights
+    p <- p + ggnewscale::new_scale_colour()
+    if (nrow(label_df) > 0) {
+        p <- p +
+            geom_cladelab(
+                data = label_df,
+                mapping = aes(
+                    node = !!sym('node'),
+                    label = !!sym('labels'),
+                    color = !!sym('cluster')
+                ),
+                textcolor = "black",
+                extend = extend,
+                show.legend = FALSE,
+                fontsize = fontsize,
+                offset = offset
+            ) +
+            scale_color_manual(values = group_color, guide = 'none')
+    }
     p <- p +
-        ggnewscale::new_scale_colour() +
-        geom_cladelab(
-            data = df,
-            mapping = aes(
-                node = !!sym('node'),
-                label = !!sym('labels'),
-                color = !!sym('cluster')
-            ),
-            textcolor = "black",
-            extend = extend,
-            show.legend = FALSE,
-            fontsize = fontsize,
-            offset = offset
-        ) +
-        scale_color_manual(values = group_color, guide = 'none') +
         geom_hilight(
             data = df,
             mapping = aes(node = !!sym('node'), fill = !!sym('cluster')),

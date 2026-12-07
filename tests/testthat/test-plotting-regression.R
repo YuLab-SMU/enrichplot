@@ -577,6 +577,53 @@ test_that("treeplot heatMap leaves room for columns and labels", {
     )
 })
 
+test_that("treeplot heatMap keeps term labels for single-term clusters", {
+    x <- pairwise_termsim(mock_comparecluster_result(), method = "JC")
+
+    # Two terms cut into two clusters: each clade holds a single tip.
+    p <- treeplot(x, showCategory = 2, nCluster = 2, cluster_panel = "heatMap")
+    expect_ggplot(p)
+
+    labels <- Filter(
+        function(d) "label" %in% names(d),
+        ggplot2::ggplot_build(p)$data
+    )
+    expect_length(labels, 1)
+    expect_setequal(labels[[1]]$label, c("dup", "other"))
+})
+
+test_that("treeplot heatMap draws unreported cells grey", {
+    x <- mock_comparecluster_result()
+    result <- x@compareClusterResult
+    # Term T2 is not reported for cluster B.
+    x@compareClusterResult <- result[!(result$Cluster == "B" & result$ID == "T2"), ]
+    x <- pairwise_termsim(x, method = "JC")
+
+    p <- treeplot(x, showCategory = 2, cluster_panel = "heatMap")
+    expect_ggplot(p)
+    expect_equal(p$scales$get_scales("fill")$na.value, "grey90")
+
+    tiles <- Filter(
+        function(d) all(c("fill", "width", "height") %in% names(d)),
+        ggplot2::ggplot_build(p)$data
+    )
+    expect_length(tiles, 1)
+    expect_equal(sum(tiles[[1]]$fill == "grey90"), 1L)
+})
+
+test_that("treeplot ignores heatmap_col_width for other panels", {
+    x <- pairwise_termsim(mock_comparecluster_result(), method = "JC")
+    expect_warning(
+        treeplot(
+            x,
+            showCategory = 2,
+            cluster_panel = "pie",
+            heatmap_col_width = 0.2
+        ),
+        "only applies"
+    )
+})
+
 test_that("treeplot compareCluster dotplot panels run", {
     skip_if_not_installed("ggtreeExtra")
 

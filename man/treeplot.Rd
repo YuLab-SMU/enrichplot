@@ -94,6 +94,11 @@ widens as more columns are added. Set \code{heatmap_col_width} to a positive
 number to specify the width of each column as a fraction of the tree's
 horizontal span. Labels are horizontal for up to two columns and vertical
 for more columns. Set \code{colnames_angle} to override the angle in degrees.
+Cells without reported enrichment are drawn in grey. A cluster that holds a
+single term gets no clade label, so its term name is shown only once. Long
+term names can be clipped at the panel edge: increase \code{hexpand} to make
+room. Clade labels are drawn \code{cladelab_offset} past the term label anchors,
+so they may still overlap long term names; raise \code{cladelab_offset} as well.
 }
 \examples{
 \dontrun{
@@ -137,6 +142,10 @@ for more columns. Set \code{colnames_angle} to override the angle in degrees.
     # use `cluster_panel` to change the gene cluster panel.
     treeplot(xx, cluster_panel = "heatMap", heatmap_col_width = 0.2)
     treeplot(xx, cluster_panel = "dotplot")
+
+    # long term names need room: expand the plot and move clade labels out.
+    treeplot(xx, cluster_panel = "heatMap", hexpand = 0.3,
+             cladelab_offset = 4)
 
     treeplot(xx, cluster_panel = "pie")
    }

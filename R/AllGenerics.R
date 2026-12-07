@@ -470,6 +470,10 @@ setGeneric(
 #'     treeplot(xx, cluster_panel = "heatMap", heatmap_col_width = 0.2)
 #'     treeplot(xx, cluster_panel = "dotplot")
 #'
+#'     # long term names need room: expand the plot and move clade labels out.
+#'     treeplot(xx, cluster_panel = "heatMap", hexpand = 0.3,
+#'              cladelab_offset = 4)
+#'
 #'     treeplot(xx, cluster_panel = "pie")
 #'    }
 setGeneric("treeplot", function(x, ...) {
