@@ -48,6 +48,8 @@ get_enrichplot_color <- function(n = 2) {
 #' @param .fun force to use user provided color scale function
 #' @param reverse whether reverse the color scheme
 #' @param transform transform the color scale
+#' @param limits limits of the color scale in the original data scale, before
+#'   `transform` is applied. `NULL` keeps the default ggplot2 behaviour.
 #' @param ... additional parameters
 #' @return a color scale
 #' @importFrom ggplot2 scale_fill_continuous
@@ -67,6 +69,7 @@ set_enrichplot_color <- function(
     .fun = NULL,
     reverse = TRUE,
     transform = 'identity',
+    limits = NULL,
     ...
 ) {
     type <- match.arg(type, c("color", "colour", "fill"))
@@ -109,13 +112,78 @@ set_enrichplot_color <- function(
         .fun <- getFromNamespace(fn, "ggplot2")
     }
 
+    validate_scale_limits(limits = limits, transform = transform)
+
     params$guide <- guide_colorbar(reverse = reverse, order = 1)
     params$name <- name
     params$transform <- transform
+    params$limits <- limits
 
     params <- modifyList(params, list(...))
 
     do.call(.fun, params)
+}
+
+#' Validate transform-domain compatibility for scale limits
+#'
+#' @param limits optional scale limits in the original data scale
+#' @param transform scale transform name or object
+#' @return invisibly `TRUE` when the limits are compatible
+#' @noRd
+validate_scale_limits <- function(limits, transform) {
+    if (is.null(limits)) {
+        return(invisible(TRUE))
+    }
+
+    if (!is.numeric(limits) || length(limits) != 2) {
+        yulab_abort(
+            "`limits` must be a numeric vector of length 2.",
+            class = "invalid_limits_error"
+        )
+    }
+
+    if (anyNA(limits)) {
+        yulab_abort("`limits` must not contain `NA` values.", class = "invalid_limits_error")
+    }
+
+    if (limits[1] > limits[2]) {
+        yulab_abort(
+            "`limits[1]` must be less than or equal to `limits[2]`.",
+            class = "invalid_limits_error"
+        )
+    }
+
+    trans_obj <- scales::as.transform(transform)
+    domain <- trans_obj$domain
+    lower_bad <- length(domain) >= 1 && is.finite(domain[1]) && limits[1] < domain[1]
+    upper_bad <- length(domain) >= 2 && is.finite(domain[2]) && limits[2] > domain[2]
+
+    if (lower_bad || upper_bad) {
+        domain_txt <- paste0(
+            if (is.finite(domain[1])) format(domain[1], scientific = FALSE) else "-Inf",
+            ", ",
+            if (length(domain) >= 2 && is.finite(domain[2])) format(domain[2], scientific = FALSE) else "Inf"
+        )
+        yulab_abort(
+            paste0(
+                "`limits` are specified in the original data scale. ",
+                "`limits = c(",
+                format(limits[1], scientific = FALSE),
+                ", ",
+                format(limits[2], scientific = FALSE),
+                ")` is incompatible with `transform = \"",
+                trans_obj$name,
+                "\"` because that transform only supports values in [",
+                domain_txt,
+                "]. ",
+                "Use limits inside that domain (for example a strictly positive ",
+                "lower bound for log transforms) or switch to `transform = \"identity\"`."
+            ),
+            class = "limits_transform_error"
+        )
+    }
+
+    invisible(TRUE)
 }
 
 #' Determine which scale function to use

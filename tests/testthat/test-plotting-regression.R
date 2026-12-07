@@ -155,6 +155,43 @@ test_that("ggplot() + theme_dose() + geom dispatch resolves under ggplot2 4.x", 
     expect_true(length(p$layers) > 0)
 })
 
+test_that("set_enrichplot_color accepts limits in the original data scale", {
+    scale <- set_enrichplot_color(
+        type = "fill",
+        transform = "log10",
+        limits = c(1e-10, 1)
+    )
+
+    expect_equal(scale$trans$inverse(scale$limits), c(1e-10, 1))
+    expect_identical(scale$trans$name, "log-10")
+})
+
+test_that("set_enrichplot_color rejects limits outside the transform domain", {
+    expect_error(
+        set_enrichplot_color(
+            type = "fill",
+            transform = "log10",
+            limits = c(0, 1)
+        ),
+        regexp = "strictly positive lower bound"
+    )
+})
+
+test_that("set_enrichplot_color validates malformed limits early", {
+    expect_error(
+        set_enrichplot_color(type = "fill", limits = c(0, NA_real_)),
+        regexp = "must not contain `NA`"
+    )
+    expect_error(
+        set_enrichplot_color(type = "fill", limits = c(2, 1)),
+        regexp = "limits\\[1\\].*less than or equal"
+    )
+    expect_error(
+        set_enrichplot_color(type = "fill", limits = 1),
+        regexp = "numeric vector of length 2"
+    )
+})
+
 ## ---------------------------------------------------------------------------
 ## barplot() — tutorial Section 13.1 entry point
 ## ---------------------------------------------------------------------------

@@ -11,6 +11,7 @@ set_enrichplot_color(
   .fun = NULL,
   reverse = TRUE,
   transform = "identity",
+  limits = NULL,
   ...
 )
 }
@@ -26,6 +27,9 @@ set_enrichplot_color(
 \item{reverse}{whether reverse the color scheme}
 
 \item{transform}{transform the color scale}
+
+\item{limits}{limits of the color scale in the original data scale, before
+\code{transform} is applied. \code{NULL} keeps the default ggplot2 behaviour.}
 
 \item{...}{additional parameters}
 }
