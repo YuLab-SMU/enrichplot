@@ -461,6 +461,23 @@ test_that("upsetplot keeps n as a synonym for showCategory", {
     }
 })
 
+test_that("upsetplot errors clearly when showCategory matches no terms", {
+    for (x in list(
+        make_rich_enrich_result(),
+        make_rich_gsea_result(),
+        mock_mnsea_result()
+    )) {
+        expect_error(
+            upsetplot(x, showCategory = c("NOPE", "ZZZ")),
+            class = "no_terms_error"
+        )
+        expect_error(
+            upsetplot(x, showCategory = 0),
+            class = "no_terms_error"
+        )
+    }
+})
+
 test_that("upsetplot.gseaResult boxplots do not duplicate outliers", {
     p <- upsetplot(make_rich_gsea_result(), showCategory = 3, type = "boxplot")
 

@@ -28,6 +28,7 @@ setMethod("upsetplot", signature(x="enrichResult"),
               n = NULL
           ) {
               if (!is.null(n)) showCategory <- n
+              .upsetplot_check_terms(x, showCategory)
               upsetplot.enrichResult(x, n = showCategory, ...)
           })
 
@@ -60,6 +61,7 @@ setMethod("upsetplot", signature(x="gseaResult"),
               n = NULL
           ) {
               if (!is.null(n)) showCategory <- n
+              .upsetplot_check_terms(x, showCategory)
               upsetplot.gseaResult(x, n = showCategory, type = type, ...)
           })
 
@@ -81,6 +83,7 @@ setMethod("upsetplot", signature(x="mnseaResult"),
               n = NULL
           ) {
               if (!is.null(n)) showCategory <- n
+              .upsetplot_check_terms(x, showCategory)
               upsetplot.mnseaResult(
                   x,
                   n = showCategory,
@@ -92,6 +95,33 @@ setMethod("upsetplot", signature(x="mnseaResult"),
               )
           })
 
+
+#' Reject a term selection that resolves to no rows
+#'
+#' @param x enrichment result object
+#' @param showCategory number or vector of terms selected by the user
+#' @return invisibly `TRUE` when at least one term can be plotted
+#' @noRd
+.upsetplot_check_terms <- function(x, showCategory) {
+    if (is.numeric(showCategory)) {
+        n <- as.integer(showCategory)
+        total <- nrow(.result_data(x))
+        if (is.na(n) || n < 1 || total < 1) {
+            yulab.utils::yulab_abort(
+                "no enriched term found: `showCategory` selected no rows. Use a positive number or check the term IDs / descriptions / labels.",
+                class = "no_terms_error"
+            )
+        }
+    } else if (is.character(showCategory)) {
+        if (length(resolve_term_rows(x, showCategory)) == 0) {
+            yulab.utils::yulab_abort(
+                "no enriched term found: none of the terms in `showCategory` matched this result. Check the term IDs / descriptions / labels.",
+                class = "no_terms_error"
+            )
+        }
+    }
+    invisible(TRUE)
+}
 
 #' @importFrom rlang check_installed
 upsetplot.enrichResult <- function(x, n = 10, ...) {
