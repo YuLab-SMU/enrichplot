@@ -347,10 +347,22 @@ setGeneric(
 #' @param x gseaResult object
 #' @param showCategory number of categories to display or a vector of terms.
 #' @param fill one of "pvalue", "p.adjust", "qvalue"
-#' @param core_enrichment whether to use only core_enriched genes
+#' @param core_enrichment logical. For `gseaResult`, `TRUE` (the default) builds
+#'   each ridge from the core/leading-edge genes returned by `geneInCategory()`;
+#'   `FALSE` uses all genes in the gene set. The former emphasises the genes
+#'   driving the enrichment and usually separates pathways more clearly, while
+#'   the latter adds annotation context at the cost of flatter, more overlapping
+#'   ridges. For `mnseaResult`, whether to use only core features.
 #' @param label_format a numeric value setting the wrap length, alternatively a
 #' custom function to format axis labels.
 #' @param ... additional parameters.
+#' @details For `gseaResult`, each ridge is a kernel-density estimate of the
+#'   values in the ranked `geneList` for the genes of one category, not a
+#'   distribution of raw expression counts. The x-axis is therefore the ranking
+#'   metric (for example log2 fold change) and is left unlabelled because its
+#'   unit is defined by the `geneList` supplied to the enrichment analysis.
+#'   Check that ranking before reading the position of a ridge as up- or
+#'   down-regulation.
 #' @return ggplot object
 #' @export
 #' @examples
@@ -542,7 +554,26 @@ setGeneric("ssplot", function(x, ...) {
 #' @title manhattanplot
 #' @rdname manhattanplot
 #' @param x enrichment result.
-#' @inheritParams enrichplot-common-params
+#' @param color significance measure mapped to the y-axis as `-log10(color)`,
+#'   one of `"pvalue"`, `"p.adjust"` or `"qvalue"`. This does not set the point
+#'   color: points are colored by ontology (or cluster category).
+#' @param showCategory number of top terms to label, or a character vector of
+#'   term IDs, descriptions or labels to label. All terms are plotted
+#'   regardless of this argument.
+#' @param size variable used to scale point size, one of `"Count"`,
+#'   `"geneRatio"` or `"Percentage"`.
+#' @param split separate `showCategory` by this column; only supported for
+#'   `compareClusterResult`.
+#' @param font.size font size.
+#' @param title figure title.
+#' @param label_format a numeric wrap width, or a custom function to format
+#'   labels.
+#' @param label.bg.colour background colour drawn behind the term labels,
+#'   providing a shadow that keeps them readable over dense points. Set to
+#'   `NA` for no shadow.
+#' @param label.bg.r radius of the label shadow, as a fraction of the text
+#'   size. Passed to `ggrepel::geom_text_repel()`.
+#' @param includeAll logical value.
 #' @param ... additional parameters.
 #' @return ggplot object
 #' @export

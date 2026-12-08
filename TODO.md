@@ -8,4 +8,7 @@
 + [x] plot enriched terms as a tree
   - hc(1-sim), where sim is calculated by GOSemSim, and visualize by ggtree
   - label clade with representative words
-+ [ ] plot gene expression profile by PCA (or other methods) and label clusters with representative words
++ [x] plot gene expression profile by PCA (or other methods) and label clusters with representative words
+  - implemented as `ssplot()`: dimension reduction via `drfun` (default MDS by
+    `stats::cmdscale`; PCA or other methods can be supplied through `dr.params`),
+    with clusters labeled by representative words (`node_label = "group"`).

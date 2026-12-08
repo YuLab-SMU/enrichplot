@@ -56,7 +56,12 @@ ridgeplot.gseaResult(
 
 \item{fill}{one of "pvalue", "p.adjust", "qvalue"}
 
-\item{core_enrichment}{whether to use only core_enriched genes}
+\item{core_enrichment}{logical. For \code{gseaResult}, \code{TRUE} (the default) builds
+each ridge from the core/leading-edge genes returned by \code{geneInCategory()};
+\code{FALSE} uses all genes in the gene set. The former emphasises the genes
+driving the enrichment and usually separates pathways more clearly, while
+the latter adds annotation context at the cost of flatter, more overlapping
+ridges. For \code{mnseaResult}, whether to use only core features.}
 
 \item{label_format}{a numeric value setting the wrap length, alternatively a
 custom function to format axis labels.}
@@ -76,6 +81,15 @@ ggplot object
 }
 \description{
 Ridgeline plot for GSEA result
+}
+\details{
+For \code{gseaResult}, each ridge is a kernel-density estimate of the
+values in the ranked \code{geneList} for the genes of one category, not a
+distribution of raw expression counts. The x-axis is therefore the ranking
+metric (for example log2 fold change) and is left unlabelled because its
+unit is defined by the \code{geneList} supplied to the enrichment analysis.
+Check that ranking before reading the position of a ridge as up- or
+down-regulation.
 }
 \examples{
 \donttest{

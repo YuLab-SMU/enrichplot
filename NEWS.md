@@ -1,5 +1,11 @@
+# enrichplot 2.1.1.001
+
++ `manhattanplot()` term labels use ggrepel's built-in shadow (`label.bg.colour`/`label.bg.r`) so they stay readable over dense points (2026-12-08, Tue)
++ `manhattanplot()` accepts term IDs, descriptions or labels in `showCategory` for labeling, supports `size = "Percentage"`, and documents `color` as the y-axis significance measure (#287, 2026-12-08, Tue)
+
 # enrichplot 2.1.1
 
++ `ridgeplot()` documents what the x-axis shows and what `core_enrichment = TRUE` versus `FALSE` selects (#287, 2026-12-07, Mon)
 + `set_enrichplot_color()` gains a `limits` argument in the original data scale, checked against the selected transform (2026-12-07, Mon)
 + `upsetplot()` uses `showCategory` for term selection, accepting term IDs, descriptions or labels; `n` is kept as a synonym (2026-12-07, Mon)
 + `dotplot()` documents that `size = "count"` means foreground genes for ORA and leading-edge genes for GSEA (2026-12-07, Mon)

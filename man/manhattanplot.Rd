@@ -21,10 +21,11 @@ manhattanplot(x, ...)
   color = "p.adjust",
   showCategory = 5,
   size = "Count",
-  split = NULL,
   font.size = 12,
   title = "",
   label_format = 30,
+  label.bg.colour = "white",
+  label.bg.r = 0.1,
   ...
 )
 
@@ -33,10 +34,11 @@ manhattanplot(x, ...)
   color = "p.adjust",
   showCategory = 5,
   size = "Count",
-  split = NULL,
   font.size = 12,
   title = "",
   label_format = 30,
+  label.bg.colour = "white",
+  label.bg.r = 0.1,
   ...
 )
 
@@ -50,6 +52,8 @@ manhattanplot(x, ...)
   size = "Count",
   includeAll = TRUE,
   label_format = 30,
+  label.bg.colour = "white",
+  label.bg.r = 0.1,
   ...
 )
 
@@ -58,10 +62,11 @@ manhattanplot(x, ...)
   color = "p.adjust",
   showCategory = 5,
   size = "Count",
-  split = NULL,
   font.size = 12,
   title = "",
   label_format = 30,
+  label.bg.colour = "white",
+  label.bg.r = 0.1,
   ...
 )
 
@@ -70,10 +75,11 @@ manhattanplot(x, ...)
   color = "p.adjust",
   showCategory = 5,
   size = "Count",
-  split = NULL,
   font.size = 12,
   title = "",
   label_format = 30,
+  label.bg.colour = "white",
+  label.bg.r = 0.1,
   ...
 )
 
@@ -82,10 +88,11 @@ manhattanplot(x, ...)
   color = "p.adjust",
   showCategory = 5,
   size = "Count",
-  split = NULL,
   font.size = 12,
   title = "",
   label_format = 30,
+  label.bg.colour = "white",
+  label.bg.r = 0.1,
   ...
 )
 }
@@ -94,23 +101,33 @@ manhattanplot(x, ...)
 
 \item{...}{additional parameters.}
 
-\item{color}{variable used to color enriched terms, e.g. \code{'pvalue'},
-\code{'p.adjust'}, or \code{'qvalue'}.}
+\item{color}{significance measure mapped to the y-axis as \code{-log10(color)},
+one of \code{"pvalue"}, \code{"p.adjust"} or \code{"qvalue"}. This does not set the point
+color: points are colored by ontology (or cluster category).}
 
-\item{showCategory}{number of categories to display, or a vector of terms.}
+\item{showCategory}{number of top terms to label, or a character vector of
+term IDs, descriptions or labels to label. All terms are plotted
+regardless of this argument.}
 
-\item{size}{variable used to scale category size, one of \code{"geneRatio"},
-\code{"Percentage"}, or \code{"count"}.}
-
-\item{split}{apply \code{showCategory} to each category specified by \code{split},
-e.g., \code{"ONTOLOGY"}, \code{"category"}, or \code{"intersect"}. Default is \code{NULL}.}
+\item{size}{variable used to scale point size, one of \code{"Count"},
+\code{"geneRatio"} or \code{"Percentage"}.}
 
 \item{font.size}{font size.}
 
 \item{title}{figure title.}
 
 \item{label_format}{a numeric wrap width, or a custom function to format
-axis labels.}
+labels.}
+
+\item{label.bg.colour}{background colour drawn behind the term labels,
+providing a shadow that keeps them readable over dense points. Set to
+\code{NA} for no shadow.}
+
+\item{label.bg.r}{radius of the label shadow, as a fraction of the text
+size. Passed to \code{ggrepel::geom_text_repel()}.}
+
+\item{split}{separate \code{showCategory} by this column; only supported for
+\code{compareClusterResult}.}
 
 \item{includeAll}{logical value.}
 }

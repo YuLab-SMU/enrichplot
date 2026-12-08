@@ -9,10 +9,11 @@ setMethod(
         color = "p.adjust",
         showCategory = 5,
         size = "Count",
-        split = NULL,
         font.size = 12,
         title = "",
         label_format = 30,
+        label.bg.colour = "white",
+        label.bg.r = 0.1,
         ...
     ) {
         manhattanplot.enrichResult(
@@ -20,10 +21,11 @@ setMethod(
             color = color,
             showCategory = showCategory,
             size = size,
-            split = split,
             font.size = font.size,
             title = title,
             label_format = label_format,
+            label.bg.colour = label.bg.colour,
+            label.bg.r = label.bg.r,
             ...
         )
     }
@@ -39,10 +41,11 @@ setMethod(
         color = "p.adjust",
         showCategory = 5,
         size = "Count",
-        split = NULL,
         font.size = 12,
         title = "",
         label_format = 30,
+        label.bg.colour = "white",
+        label.bg.r = 0.1,
         ...
     ) {
         manhattanplot.enrichResult(
@@ -50,10 +53,11 @@ setMethod(
             color = color,
             showCategory = showCategory,
             size = size,
-            split = split,
             font.size = font.size,
             title = title,
             label_format = label_format,
+            label.bg.colour = label.bg.colour,
+            label.bg.r = label.bg.r,
             ...
         )
     }
@@ -75,6 +79,8 @@ setMethod(
         size = "Count",
         includeAll = TRUE,
         label_format = 30,
+        label.bg.colour = "white",
+        label.bg.r = 0.1,
         ...
     ) {
         manhattanplot.compareClusterResult(
@@ -87,6 +93,8 @@ setMethod(
             font.size = font.size,
             title = title,
             label_format = label_format,
+            label.bg.colour = label.bg.colour,
+            label.bg.r = label.bg.r,
             ...
         )
     }
@@ -103,10 +111,11 @@ setMethod(
         color = "p.adjust",
         showCategory = 5,
         size = "Count",
-        split = NULL,
         font.size = 12,
         title = "",
         label_format = 30,
+        label.bg.colour = "white",
+        label.bg.r = 0.1,
         ...
     ) {
         manhattanplot.enrichResult(
@@ -114,10 +123,11 @@ setMethod(
             color = color,
             showCategory = showCategory,
             size = size,
-            split = split,
             font.size = font.size,
             title = title,
             label_format = label_format,
+            label.bg.colour = label.bg.colour,
+            label.bg.r = label.bg.r,
             ...
         )
     }
@@ -134,10 +144,11 @@ setMethod(
         color = "p.adjust",
         showCategory = 5,
         size = "Count",
-        split = NULL,
         font.size = 12,
         title = "",
         label_format = 30,
+        label.bg.colour = "white",
+        label.bg.r = 0.1,
         ...
     ) {
         manhattanplot.enrichResult(
@@ -145,10 +156,11 @@ setMethod(
             color = color,
             showCategory = showCategory,
             size = size,
-            split = split,
             font.size = font.size,
             title = title,
             label_format = label_format,
+            label.bg.colour = label.bg.colour,
+            label.bg.r = label.bg.r,
             ...
         )
     }
@@ -165,10 +177,11 @@ setMethod(
         color = "p.adjust",
         showCategory = 5,
         size = "Count",
-        split = NULL,
         font.size = 12,
         title = "",
         label_format = 30,
+        label.bg.colour = "white",
+        label.bg.r = 0.1,
         ...
     ) {
         if (all(sapply(x, function(i) inherits(i, "enrichResult") || inherits(i, "gseaResult")))) {
@@ -178,10 +191,11 @@ setMethod(
                 color = color,
                 showCategory = showCategory,
                 size = size,
-                split = split,
                 font.size = font.size,
                 title = title,
                 label_format = label_format,
+                label.bg.colour = label.bg.colour,
+                label.bg.r = label.bg.r,
                 ...
             )
         } else {
@@ -247,7 +261,49 @@ setMethod(
     list(df = df, ticks = ticks, grps = grps, grp_col = grp_col)
 }
 
-.manhattanplot_internal <- function(df, ticks, grps, grp_col, hl_df, size, colorBy, label_func, font.size, title, size_range = c(3, 8)) {
+#' Select the rows of a Manhattan plot that receive a label
+#'
+#' A numeric `showCategory` labels the most significant terms. A character
+#' vector labels terms matched by ID, description or disambiguated label
+#' (the same spellings accepted elsewhere in enrichplot).
+#'
+#' @param df fortified and prepared plot data.
+#' @param showCategory number of terms or a character vector of terms.
+#' @return logical vector of length `nrow(df)`.
+#' @noRd
+.manhattan_label_mask <- function(df, showCategory) {
+    n <- nrow(df)
+    if (is.null(showCategory) || length(showCategory) == 0) {
+        return(rep(FALSE, n))
+    }
+
+    if (is.numeric(showCategory)) {
+        show_n <- suppressWarnings(as.integer(showCategory[1]))
+        if (is.na(show_n) || show_n <= 0) {
+            return(rep(FALSE, n))
+        }
+        mask <- rep(FALSE, n)
+        ord <- order(df$y, decreasing = TRUE)
+        mask[head(ord, show_n)] <- TRUE
+        return(mask)
+    }
+
+    if (!all(c("ID", "Description") %in% colnames(df))) {
+        return(rep(FALSE, n))
+    }
+    terms <- as.character(showCategory)
+    ids <- as.character(df$ID)
+    descriptions <- as.character(df$Description)
+    labels <- descriptions
+    duplicated_desc <- duplicated(descriptions) |
+        duplicated(descriptions, fromLast = TRUE)
+    labels[duplicated_desc] <- paste0(
+        descriptions[duplicated_desc], " [", ids[duplicated_desc], "]"
+    )
+    ids %in% terms | descriptions %in% terms | labels %in% terms
+}
+
+.manhattanplot_internal <- function(df, ticks, grps, grp_col, hl_df, size, colorBy, label_func, font.size, title, size_range = c(3, 8), label.bg.colour = "white", label.bg.r = 0.1) {
     p <- ggplot(df, aes(x = .data$x_pos, y = .data$y)) +
         geom_point(aes(size = .data[[size]], fill = .data[[grp_col]]), shape = 21, alpha = 0.8) +
         scale_x_continuous(breaks = ticks, labels = grps) +
@@ -281,11 +337,12 @@ setMethod(
             size = font.size / 3,
             min.segment.length = 0,
             box.padding = 0.5,
+            bg.colour = label.bg.colour,
+            bg.r = label.bg.r,
             show.legend = FALSE
         )
     }
     
-    class(p) <- c("enrichplotManhattan", class(p))
     return(p)
 }
 
@@ -296,14 +353,15 @@ manhattanplot.enrichResult <- function(
     color = "p.adjust",
     showCategory = 5,
     size = "Count",
-    split = NULL,
     font.size = 12,
     title = "",
     label_format = 30,
+    label.bg.colour = "white",
+    label.bg.r = 0.1,
     ...
 ) {
     colorBy <- match.arg(color, c("pvalue", "p.adjust", "qvalue"))
-    size <- normalize_measure_var(size)
+    size <- normalize_measure_var(size, include_percentage = TRUE)
 
     if (inherits(x, c("enrichResultList", "gseaResultList"))) {
         ldf <- lapply(x, as.data.frame)
@@ -320,11 +378,10 @@ manhattanplot.enrichResult <- function(
         })
         names(ldf) <- names(x)
         df <- dplyr::bind_rows(ldf, .id = "category")
-        df$category <- factor(df$category, levels = names(x))
     } else {
         n_all <- nrow(as.data.frame(x))
         if (n_all == 0) return(ggplot() + theme_void())
-        df <- fortify(x, showCategory = n_all, split = split)
+        df <- fortify(x, showCategory = n_all)
         if (!"ONTOLOGY" %in% colnames(df)) {
            df$ONTOLOGY <- .get_ontology(x)
         }
@@ -332,13 +389,19 @@ manhattanplot.enrichResult <- function(
 
     res <- .prep_manhattan_df(df, colorBy)
     df <- res$df
-    
-    if (!is.null(showCategory) && showCategory > 0) {
-        df_ord <- df[order(df$y, decreasing = TRUE), ]
-        hl_df <- head(df_ord, showCategory)
-    } else {
-        hl_df <- df[0, ]
+
+    if (identical(size, "Percentage") && !"Percentage" %in% colnames(df)) {
+        if ("GeneRatio" %in% colnames(df)) {
+            df$Percentage <- df$GeneRatio * 100
+        } else {
+            yulab_abort(
+                "`size = 'Percentage'` requires a `GeneRatio` column.",
+                class = "missing_column_error"
+            )
+        }
     }
+
+    hl_df <- df[.manhattan_label_mask(df, showCategory), , drop = FALSE]
 
     label_func <- .label_format(label_format)
 
@@ -352,7 +415,9 @@ manhattanplot.enrichResult <- function(
         colorBy = colorBy,
         label_func = label_func,
         font.size = font.size,
-        title = title
+        title = title,
+        label.bg.colour = label.bg.colour,
+        label.bg.r = label.bg.r
     )
     
     return(p)
@@ -369,11 +434,13 @@ manhattanplot.compareClusterResult <- function(
     font.size = 12,
     title = "",
     label_format = 30,
+    label.bg.colour = "white",
+    label.bg.r = 0.1,
     facet = "Cluster",
     strip_width = 15,
     ...
 ) {
-    size <- normalize_measure_var(size)
+    size <- normalize_measure_var(size, include_percentage = TRUE)
 
     if (!is.null(facet) && facet == "intersect") {
         x <- append_intersect(x)
@@ -393,11 +460,35 @@ manhattanplot.compareClusterResult <- function(
     res <- .prep_manhattan_df(df, colorBy)
     df <- res$df
 
-    if (!is.null(showCategory) && showCategory > 0) {
-        df_ord <- df[order(df$y, decreasing = TRUE), ]
-        hl_df <- do.call(rbind, by(df_ord, df_ord[[facet]], head, n = showCategory))
+    if (identical(size, "Percentage") && !"Percentage" %in% colnames(df)) {
+        if ("GeneRatio" %in% colnames(df)) {
+            df$Percentage <- df$GeneRatio * 100
+        } else {
+            yulab_abort(
+                "`size = 'Percentage'` requires a `GeneRatio` column.",
+                class = "missing_column_error"
+            )
+        }
+    }
+
+    if (is.numeric(showCategory) && length(showCategory) == 1 &&
+        !is.na(showCategory) && showCategory > 0) {
+        df_ord <- df[order(df$y, decreasing = TRUE), , drop = FALSE]
+        if (is.null(facet) || !facet %in% colnames(df_ord)) {
+            hl_df <- head(df_ord, as.integer(showCategory))
+        } else {
+            keep <- unlist(
+                lapply(
+                    split(seq_len(nrow(df_ord)), df_ord[[facet]]),
+                    head,
+                    n = as.integer(showCategory)
+                ),
+                use.names = FALSE
+            )
+            hl_df <- df_ord[sort(keep), , drop = FALSE]
+        }
     } else {
-        hl_df <- df[0, ]
+        hl_df <- df[.manhattan_label_mask(df, showCategory), , drop = FALSE]
     }
 
     label_func <- .label_format(label_format)
@@ -412,7 +503,9 @@ manhattanplot.compareClusterResult <- function(
         colorBy = colorBy,
         label_func = label_func,
         font.size = font.size,
-        title = title
+        title = title,
+        label.bg.colour = label.bg.colour,
+        label.bg.r = label.bg.r
     )
     
     if (!is.null(facet)) {

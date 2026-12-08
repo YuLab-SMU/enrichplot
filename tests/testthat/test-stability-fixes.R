@@ -284,6 +284,81 @@ test_that("manhattanplot normalizes lowercase size aliases", {
     )
 })
 
+test_that("manhattanplot labels terms selected by showCategory", {
+    x <- mock_enrich_result()
+    result <- as.data.frame(x)
+    result$Description <- c("alpha", "beta")
+    x@result <- result
+
+    p <- manhattanplot(x, showCategory = 1)
+    expect_ggplot_build_ok(p)
+    expect_equal(ggplot2::ggplot_build(p)$data[[2]]$label, "alpha")
+
+    p <- manhattanplot(x, showCategory = "T1")
+    expect_ggplot_build_ok(p)
+    expect_equal(ggplot2::ggplot_build(p)$data[[2]]$label, "alpha")
+
+    p <- manhattanplot(x, showCategory = "beta")
+    expect_ggplot_build_ok(p)
+    expect_equal(ggplot2::ggplot_build(p)$data[[2]]$label, "beta")
+
+    p <- manhattanplot(x, showCategory = c("T1", "T2"))
+    expect_ggplot_build_ok(p)
+    expect_setequal(
+        ggplot2::ggplot_build(p)$data[[2]]$label,
+        c("alpha", "beta")
+    )
+})
+
+test_that("manhattanplot passes label shadow aesthetics to ggrepel", {
+    x <- mock_enrich_result()
+    result <- as.data.frame(x)
+    result$Description <- c("alpha", "beta")
+    x@result <- result
+
+    p <- manhattanplot(x, showCategory = 2, label.bg.colour = "grey80",
+                       label.bg.r = 0.2)
+    expect_ggplot_build_ok(p)
+    layer <- p$layers[[2]]
+    expect_equal(layer$aes_params$bg.colour, "grey80")
+    expect_equal(layer$aes_params$bg.r, 0.2)
+
+    p <- manhattanplot(x, showCategory = 2, label.bg.colour = NA)
+    expect_ggplot_build_ok(p)
+    expect_true(is.na(p$layers[[2]]$aes_params$bg.colour))
+})
+
+test_that("manhattanplot supports Percentage as a size measure", {
+    p <- manhattanplot(
+        mock_enrich_result(), showCategory = 2, size = "Percentage"
+    )
+    expect_ggplot_build_ok(p)
+    expect_true("Percentage" %in% colnames(p$data))
+    expect_equal(p$data$Percentage, p$data$GeneRatio * 100)
+
+    p <- manhattanplot(
+        mock_comparecluster_result(), showCategory = 2, size = "Percentage"
+    )
+    expect_ggplot_build_ok(p)
+    expect_true("Percentage" %in% colnames(p$data))
+    expect_equal(p$data$Percentage, p$data$GeneRatio * 100)
+})
+
+test_that("manhattanplot handles facet=NULL and term vectors for compareCluster", {
+    x <- mock_comparecluster_result()
+    result <- as.data.frame(x)
+    result$Description <- c("alpha", "beta", "alpha", "beta")
+    x@compareClusterResult <- result
+
+    expect_ggplot_build_ok(manhattanplot(x, showCategory = 1, facet = NULL))
+
+    p <- manhattanplot(x, showCategory = "T1")
+    expect_ggplot_build_ok(p)
+    label <- ggplot2::ggplot_build(p)$data[[2]]$label
+    expect_length(label, 2)
+    expect_true(all(label == "alpha"))
+})
+
 test_that("dotplot supports Percentage as a size measure", {
     p <- dotplot(
         mock_enrich_result(),
