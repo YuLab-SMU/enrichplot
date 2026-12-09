@@ -1,5 +1,7 @@
 # enrichplot 2.1.1.001
 
++ `goplot()` gains `node_label` ("term", "id" or "all") and `colors` so it can reproduce the `plotGOgraph()` induced-DAG look (2026-12-09, Wed)
++ `goplot()` accepts term IDs, descriptions or labels in `showCategory` so a GO DAG can be drawn for terms of interest (#48, 2026-12-09, Wed)
 + `manhattanplot()` term labels use ggrepel's built-in shadow (`label.bg.colour`/`label.bg.r`) so they stay readable over dense points (2026-12-08, Tue)
 + `manhattanplot()` accepts term IDs, descriptions or labels in `showCategory` for labeling, supports `size = "Percentage"`, and documents `color` as the y-axis significance measure (#287, 2026-12-08, Tue)
 

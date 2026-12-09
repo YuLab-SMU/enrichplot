@@ -836,6 +836,47 @@ test_that("goplot tolerates top-level GO terms", {
     expect_ggplot(goplot(make_goplot_root_enrich_result(), showCategory = 2))
 })
 
+test_that("goplot node_label exposes the plotGOgraph-style node text", {
+    skip_if_not_installed("ggarchery")
+    skip_if_not_installed("glue")
+
+    x <- make_goplot_root_enrich_result()
+    expect_ggplot(goplot(x, showCategory = 2, geom = "label",
+                         node_label = "all"))
+    expect_ggplot(goplot(x, showCategory = 2, node_label = "id"))
+
+    p <- goplot(x, showCategory = 2, geom = "label", node_label = "all")
+    labels <- ggplot2::ggplot_build(p)$data[[2]]$label
+    expect_true(any(grepl("GO:0008150", labels)))
+    expect_true(any(grepl("genes \\(padj =", labels)))
+})
+
+test_that("goplot colors argument overrides the significance palette", {
+    skip_if_not_installed("ggarchery")
+    skip_if_not_installed("glue")
+
+    x <- make_goplot_root_enrich_result()
+    expect_ggplot(goplot(x, showCategory = 2, geom = "label",
+                         colors = c("yellow", "red")))
+})
+
+test_that("goplot accepts terms of interest in showCategory (#48)", {
+    skip_if_not_installed("ggarchery")
+    skip_if_not_installed("glue")
+
+    x <- make_goplot_root_enrich_result()
+    ids <- c("GO:0008150", "GO:0009987")
+    descs <- c("biological process", "cellular process")
+
+    for (terms in list(ids, descs, c(ids[1], descs[2]))) {
+        p <- goplot(x, showCategory = terms, geom = "label", node_label = "all")
+        expect_ggplot(p)
+        labels <- ggplot2::ggplot_build(p)$data[[2]]$label
+        node_ids <- vapply(strsplit(labels, "\n"), `[`, character(1), 1L)
+        expect_true(all(ids %in% node_ids))
+    }
+})
+
 ## ---------------------------------------------------------------------------
 ## Term-level statistical plots
 ## ---------------------------------------------------------------------------

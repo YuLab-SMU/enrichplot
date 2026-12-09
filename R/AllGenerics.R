@@ -206,6 +206,11 @@ setGeneric(
 #' @inheritParams enrichplot-term-params
 #' @param layout layout of the map
 #' @param geom label geom, one of 'label' or 'text'
+#' @param node_label what to show inside each term node: \code{"term"} (term
+#'   description, the default), \code{"id"} (GO ID), or \code{"all"} (GO ID,
+#'   term description and gene count, as in \code{clusterProfiler::plotGOgraph()}).
+#' @param colors optional color vector for the significance scale. For the
+#'   \code{plotGOgraph()} look, use \code{colors = c("yellow", "red")}.
 #' @param ... additional parameters.
 #' @return ggplot object
 #' @export
@@ -217,6 +222,9 @@ setGeneric(
 #' 	yy <- enrichGO(de, 'org.Hs.eg.db', ont="BP", pvalueCutoff=0.01)
 #'     goplot(yy)
 #'     goplot(yy, showCategory = 5)
+#'     # plotGOgraph-style induced GO DAG
+#'     goplot(yy, geom = "label", node_label = "all",
+#'            colors = c("yellow", "red"))
 #' }
 #' @author Guangchuang Yu
 setGeneric(
@@ -227,6 +235,8 @@ setGeneric(
         color = "p.adjust",
         layout = "sugiyama",
         geom = "text",
+        node_label = "term",
+        colors = NULL,
         ...
     ) {
         standardGeneric("goplot")

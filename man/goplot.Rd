@@ -12,6 +12,8 @@ goplot(
   color = "p.adjust",
   layout = "sugiyama",
   geom = "text",
+  node_label = "term",
+  colors = NULL,
   ...
 )
 
@@ -21,6 +23,8 @@ goplot(
   color = "p.adjust",
   layout = igraph::layout_with_sugiyama,
   geom = "text",
+  node_label = "term",
+  colors = NULL,
   ...
 )
 
@@ -30,6 +34,8 @@ goplot(
   color = "p.adjust",
   layout = igraph::layout_with_sugiyama,
   geom = "text",
+  node_label = "term",
+  colors = NULL,
   ...
 )
 }
@@ -44,6 +50,13 @@ goplot(
 \item{layout}{layout of the map}
 
 \item{geom}{label geom, one of 'label' or 'text'}
+
+\item{node_label}{what to show inside each term node: \code{"term"} (term
+description, the default), \code{"id"} (GO ID), or \code{"all"} (GO ID,
+term description and gene count, as in \code{clusterProfiler::plotGOgraph()}).}
+
+\item{colors}{optional color vector for the significance scale. For the
+\code{plotGOgraph()} look, use \code{colors = c("yellow", "red")}.}
 
 \item{...}{additional parameters.}
 }
@@ -61,6 +74,9 @@ Plot induced GO DAG of significant terms
 	yy <- enrichGO(de, 'org.Hs.eg.db', ont="BP", pvalueCutoff=0.01)
     goplot(yy)
     goplot(yy, showCategory = 5)
+    # plotGOgraph-style induced GO DAG
+    goplot(yy, geom = "label", node_label = "all",
+           colors = c("yellow", "red"))
 }
 }
 \author{
