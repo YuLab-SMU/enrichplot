@@ -199,6 +199,9 @@ setGeneric(
 
 #' Plot induced GO DAG of significant terms
 #'
+#' Only a result for a single ontology (BP, MF or CC) can be drawn. For a
+#' result from `enrichGO(ont = "ALL")`, use [subset_ontology()] to keep one
+#' ontology, or re-run the enrichment with a single ontology.
 #'
 #' @title goplot
 #' @rdname goplot

@@ -66,6 +66,11 @@ ggplot object
 \description{
 Plot induced GO DAG of significant terms
 }
+\details{
+Only a result for a single ontology (BP, MF or CC) can be drawn. For a
+result from \code{enrichGO(ont = "ALL")}, use \code{\link[=subset_ontology]{subset_ontology()}} to keep one
+ontology, or re-run the enrichment with a single ontology.
+}
 \examples{
 \dontrun{
 	library(clusterProfiler)

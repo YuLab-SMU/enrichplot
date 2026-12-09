@@ -33,6 +33,9 @@ goplot.enrichResult <- function(x, showCategory = 10, color = "p.adjust",
                                 layout = igraph::layout_with_sugiyama, geom = "text", 
                                 ID = "Description", node_label = "term",
                                 colors = NULL, ...) {
+    ## validate before any expensive setup (GOSemSim cache, term selection)
+    onto <- goplot_ontology(x)
+
     segment.size <- get_ggrepel_segsize()
     require_suggested('glue', 'for `goplot()`.')
     geneSets <- geneInCategory(x) ## use core gene for gsea result
@@ -48,21 +51,11 @@ goplot.enrichResult <- function(x, showCategory = 10, color = "p.adjust",
         gotbl <- get("gotbl")
     }
 
-    if (inherits(x, "gseaResult")) {
-        onto <- x@setType
-    } else {
-        onto <- x@ontology
-    }
-
-    if (!toupper(onto) %in% c("MF", "CC", "BP")) {
-        stop("Ontology should be one of 'MF', 'CC' or 'BP'")
-    }
-
     GOANCESTOR <- getAncestors(onto)
 
-    anc <- GOANCESTOR[id] 
+    anc <- GOANCESTOR[id]
     ca <- anc[[1]]
-    for (i in 2:length(anc)) {
+    for (i in seq_along(anc)[-1L]) {
         ca <- intersect(ca, anc[[i]])
     }
 
@@ -94,10 +87,12 @@ goplot.enrichResult <- function(x, showCategory = 10, color = "p.adjust",
             end_shave=.03,
             type_shave="proportion"
         )
-    p <- ggplot(g, layout = layout) +
-        geom_edge(aes(linetype = .data$relationship),
+    p <- ggplot(g, layout = layout)
+    if (nrow(edge) > 0L) {
+        p <- p + geom_edge(aes(linetype = .data$relationship),
             arrow = arrow(length = unit(2, 'mm')),
-            colour="darkgrey", position=position, linewidth = 1) 
+            colour="darkgrey", position=position, linewidth = 1)
+    }
 
     if (geom == "label") {
         p <- p + geom_label_repel(aes(label = .data$plot_label,
@@ -150,6 +145,43 @@ make_goplot_label <- function(node, node_label, ID) {
         return(glue::glue(spec, ID = node$go_id, Description = node$Term))
     }
     glue::glue(sprintf("{%s}", spec), ID = node$go_id, Description = node$Term)
+}
+
+#' Resolve and validate the ontology of a result passed to goplot
+#'
+#' `goplot()` draws a single GO DAG, so results spanning several ontologies
+#' cannot be shown. The check runs before any expensive setup to fail early
+#' with an actionable message.
+#'
+#' @param x an `enrichResult` or `gseaResult`.
+#' @return one of "BP", "MF" or "CC".
+#' @noRd
+goplot_ontology <- function(x) {
+    onto <- if (inherits(x, "gseaResult")) x@setType else x@ontology
+    onto <- toupper(as.character(onto)[1L])
+
+    if (onto %in% c("BP", "MF", "CC")) {
+        return(onto)
+    }
+
+    msg <- sprintf(
+        paste0(
+            "`goplot()` draws a single GO DAG and needs a result for one ",
+            "ontology (BP, MF or CC), but the result ontology is `%s`."
+        ),
+        onto
+    )
+    if ("ONTOLOGY" %in% colnames(x@result)) {
+        msg <- paste0(
+            msg,
+            " Re-run the enrichment with `ont = \"BP\"`, `\"MF\"` or `\"CC\"`, ",
+            "or keep one ontology from this result with ",
+            "`subset_ontology(x, \"BP\")`."
+        )
+    } else {
+        msg <- paste0(msg, " `goplot()` supports GO enrichment results only.")
+    }
+    yulab_abort(msg, class = "goplot_ontology_error")
 }
 
 #' @importFrom utils getFromNamespace

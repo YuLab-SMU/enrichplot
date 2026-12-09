@@ -877,6 +877,77 @@ test_that("goplot accepts terms of interest in showCategory (#48)", {
     }
 })
 
+test_that("goplot rejects multi-ontology results early with a clear message (#140)", {
+    x <- make_goplot_root_enrich_result()
+    x@ontology <- "GOALL"
+    x@result$ONTOLOGY <- c("BP", "CC")
+
+    expect_error(goplot(x, showCategory = 2),
+                 class = "goplot_ontology_error")
+    expect_error(goplot(x, showCategory = 2), "one ontology")
+    expect_error(goplot(x, showCategory = 2), "GOALL")
+    expect_error(goplot(x, showCategory = 2), "subset_ontology")
+})
+
+test_that("goplot validates the setType of gseaResult too", {
+    x <- make_rich_gsea_result()
+    x@setType <- "KEGG"
+
+    expect_error(goplot(x, showCategory = 2),
+                 class = "goplot_ontology_error")
+    expect_error(goplot(x, showCategory = 2), "KEGG")
+    expect_error(goplot(x, showCategory = 2), "GO enrichment results only")
+    expect_false(grepl("ont =", conditionMessage(
+        tryCatch(goplot(x, showCategory = 2), error = function(e) e))))
+})
+
+test_that("subset_ontology extracts one ontology and keeps goplot usable (#140)", {
+    skip_if_not_installed("ggarchery")
+    skip_if_not_installed("glue")
+
+    x <- make_goplot_root_enrich_result()
+    x@ontology <- "GOALL"
+    x@result$ONTOLOGY <- c("BP", "CC")
+
+    sub <- subset_ontology(x, "BP")
+    expect_s4_class(sub, "enrichResult")
+    expect_equal(sub@ontology, "BP")
+    expect_equal(nrow(sub@result), 1L)
+    expect_equal(sub@result$ID, "GO:0008150")
+    expect_equal(names(sub@geneSets), "GO:0008150")
+    expect_ggplot(goplot(sub, showCategory = 1))
+})
+
+test_that("subset_ontology handles gseaResult and rejects bad inputs", {
+    x <- make_rich_gsea_result()
+    x@setType <- "GOALL"
+    x@result$ONTOLOGY <- c("BP", "BP", "CC", "CC")
+
+    sub <- subset_ontology(x, "CC")
+    expect_s4_class(sub, "gseaResult")
+    expect_equal(sub@setType, "CC")
+    expect_equal(nrow(sub@result), 2L)
+    expect_equal(ncol(sub@permScores), 2L)
+
+    expect_error(subset_ontology(x, "MF"), class = "empty_ontology_error")
+    expect_error(subset_ontology(data.frame(), "BP"), class = "invalid_x_error")
+    expect_error(subset_ontology(make_goplot_root_enrich_result(), "BP"),
+                 class = "missing_column_error")
+    expect_error(subset_ontology(x))
+})
+
+test_that("subset_ontology drops similarity computed on a different term set (#140)", {
+    x <- make_rich_enrich_result()
+    x@ontology <- "GOALL"
+    x@result$ONTOLOGY <- rep(c("BP", "CC"), 4)
+    x@termsim <- matrix(1, 2, 2, dimnames = list(
+        x@result$Description[2:3], x@result$Description[2:3]))
+
+    sub <- subset_ontology(x, "BP")
+    expect_equal(dim(sub@termsim), c(0L, 0L))
+    expect_error(emapplot(sub, showCategory = 4), "pairwise_termsim")
+})
+
 ## ---------------------------------------------------------------------------
 ## Term-level statistical plots
 ## ---------------------------------------------------------------------------
