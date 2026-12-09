@@ -616,6 +616,9 @@ gseaplot2 <- function(
             plot.margin = margin(t = .2, r = .2, b = 0, l = .2, unit = "cm")
         )
 
+    ## running score starts and ends at zero; show that reference (#199)
+    p.res <- p.res + geom_hline(yintercept = 0)
+
     # Vectorized ymin/ymax assignment
     terms <- unique(gsdata$Description)
     term_indices <- match(gsdata$Description, terms) - 1
