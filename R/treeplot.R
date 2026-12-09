@@ -637,6 +637,15 @@ create_tree_plot <- function(
         }
     }
 
+    # Tip labels are geom_tiplab() text, not y-axis tick labels, so a ggplot2
+    # scale_y_discrete(labels = ...) cannot reach them (#197). Wrap the tree
+    # data before the layer is built so `label_format` works here too.
+    if (!is.null(label_format)) {
+        label_func <- .label_format(label_format)
+        is_tip <- p$data$isTip
+        p$data$label[is_tip] <- label_func(p$data$label[is_tip])
+    }
+
     p <- p +
         geom_tiplab(
             offset = tiplab_offset + label_shift,

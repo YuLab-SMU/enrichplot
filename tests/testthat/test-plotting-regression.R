@@ -522,6 +522,25 @@ test_that("emapplot / ssplot / treeplot run on JC similarity", {
     expect_ggplot(treeplot(x, showCategory = 8, nCluster = 2))
 })
 
+test_that("treeplot() label_format wraps the tip labels (#197)", {
+    x <- pairwise_termsim(make_rich_enrich_result(), method = "JC")
+    tip_labels <- function(label_format) {
+        p <- treeplot(x, showCategory = 8, nCluster = 2,
+                      label_format = label_format)
+        expect_ggplot(p)
+        b <- ggplot2::ggplot_build(p)
+        ## tip labels have one row per term; clade labels have one per cluster
+        d <- Filter(function(z) "label" %in% names(z) && nrow(z) == 8L, b$data)
+        as.character(d[[1]]$label)
+    }
+
+    expect_true(any(grepl("\n", tip_labels(10), fixed = TRUE)))
+    expect_false(any(grepl("\n", tip_labels(200), fixed = TRUE)))
+    ## a custom formatter reaches the tip labels as well
+    expect_true(all(startsWith(tip_labels(function(z) paste("TERM:", z)),
+                               "TERM:")))
+})
+
 test_that("emapplot() draws exactly the label layers node_label asks for", {
     x <- pairwise_termsim(make_rich_enrich_result(), method = "JC")
     shape <- function(nl) {
