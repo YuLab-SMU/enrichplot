@@ -1,121 +1,91 @@
 #' Use wordcloud algorithm to get group tags
 #'
-#' @param cluster a cluster name
-#' @param node_data the data section of the ggplot object,
-#' which contains clustering information.
-#' @param nWords the number of words in the cluster tags
+#' Returns one short tag per cluster. The cluster id is kept as the name of
+#' the result so callers can use it for grouping and the tag for display.
+#'
+#' @param node_data data frame with a cluster column and a term column.
+#' @param nWords the number of words in each cluster tag.
+#' @param cluster_col column holding the cluster id.
+#' @param label_col column holding the term descriptions.
+#' @return a named character vector (names are cluster ids).
 #' @importFrom utils head
 #' @noRd
-get_wordcloud <- function(cluster, node_data, nWords = 4) {
-    cluster_terms <- node_data$name[node_data$color2 == cluster]
-
-    if (length(cluster_terms) == 0) {
-        return(cluster)
+get_wordcloud <- function(node_data, nWords = 4, cluster_col = "color2",
+                          label_col = "name") {
+    if (!is.numeric(nWords) || length(nWords) != 1L ||
+        is.na(nWords) || nWords < 1) {
+        nWords <- 4L
     }
 
-    words <- cluster_terms |>
-        tolower() |>
-        gsub(" in ", " ", x = _) |>
-        gsub(" [0-9]+ ", " ", x = _) |>
-        gsub("^[0-9]+ ", "", x = _) |>
-        gsub(" [0-9]+$", "", x = _) |>
-        gsub(" [a-z] ", " ", x = _) |>
-        gsub("^[a-z] ", "", x = _) |>
-        gsub(" [a-z]$", "", x = _) |>
-        gsub(" / ", " ", x = _) |>
-        gsub(" and ", " ", x = _) |>
-        gsub(" of ", " ", x = _) |>
-        gsub(",", " ", x = _) |>
-        gsub(" - ", " ", x = _) |>
-        gsub("\\s+", " ", x = _) |> # multiple spaces to single space
-        trimws() # remove leading/trailing whitespace
-
-    # Split into words and calculate frequencies
-    all_words <- unlist(strsplit(words, "\\s+"))
-
-    if (length(all_words) == 0) {
-        return(cluster)
-    }
-
-    word_freq <- table(all_words)
-    word_freq <- word_freq[order(word_freq, decreasing = TRUE)]
-
-    # Remove common stop words
-    stop_words <- c(
-        "the",
-        "and",
-        "for",
-        "with",
-        "via",
-        "by",
-        "to",
-        "a",
-        "an",
-        "in",
-        "of",
-        "on",
-        "at"
-    )
-    meaningful_words <- names(word_freq)[
-        !tolower(names(word_freq)) %in% stop_words
-    ]
-
-    # Get top nWords meaningful words
-    if (length(meaningful_words) > 0) {
-        top_words <- head(meaningful_words, nWords)
-
-        # Consider word position for ordering (optional enhancement)
-        word_positions <- calculate_word_positions(cluster_terms, top_words)
-        if (!is.null(word_positions)) {
-            top_words <- word_positions
+    clusters <- unique(as.character(node_data[[cluster_col]]))
+    labels <- vapply(clusters, function(cluster) {
+        is_member <- as.character(node_data[[cluster_col]]) == cluster
+        terms <- node_data[[label_col]][is_member]
+        if (length(terms) == 0 || all(is.na(terms))) {
+            return(cluster)
         }
 
-        return(paste(top_words, collapse = " "))
-    } else {
-        # Fallback: use most frequent words regardless
-        top_words <- head(names(word_freq), nWords)
-        return(paste(top_words, collapse = " "))
-    }
+        cleaned <- tolower(terms) |>
+            gsub(" in ", " ", x = _) |>
+            gsub(" [0-9]+ ", " ", x = _) |>
+            gsub("^[0-9]+ ", "", x = _) |>
+            gsub(" [0-9]+$", "", x = _) |>
+            gsub(" [a-z] ", " ", x = _) |>
+            gsub("^[a-z] ", "", x = _) |>
+            gsub(" [a-z]$", "", x = _) |>
+            gsub(" / ", " ", x = _) |>
+            gsub(" and ", " ", x = _) |>
+            gsub(" of ", " ", x = _) |>
+            gsub(",", " ", x = _) |>
+            gsub(" - ", " ", x = _) |>
+            gsub("\\s+", " ", x = _) |>
+            trimws()
+
+        tokens <- strsplit(cleaned, "\\s+")
+        words <- unlist(tokens)
+        words <- words[!is.na(words) & nzchar(words)]
+        if (length(words) == 0) {
+            return(cluster)
+        }
+
+        stop_words <- c("the", "and", "for", "with", "via", "by", "to",
+                        "a", "an", "in", "of", "on", "at")
+        freq <- table(words)
+        meaningful <- names(freq)[!names(freq) %in% stop_words]
+        if (length(meaningful) == 0) {
+            return(cluster)
+        }
+        top_words <- head(
+            meaningful[order(freq[meaningful], decreasing = TRUE)],
+            nWords
+        )
+        ordered <- calculate_word_positions(tokens, top_words)
+        paste(if (is.null(ordered)) top_words else ordered, collapse = " ")
+    }, character(1))
+    names(labels) <- clusters
+
+    ## Two clusters can share the same top words; keep their tags distinct.
+    dup <- duplicated(labels) | duplicated(labels, fromLast = TRUE)
+    labels[dup] <- paste0(labels[dup], " [", names(labels)[dup], "]")
+    labels
 }
 
 
-#' Calculate word positions to improve label ordering
+#' Order candidate words by their average position in cleaned terms
 #'
-#' @param terms vector of terms
-#' @param candidate_words candidate words for the label
-#' @return ordered words based on position
+#' @param tokens a list of character vectors, one vector of words per term.
+#' @param candidate_words words to order.
+#' @return the candidate words in position order, or NULL when either input
+#' is empty.
 #' @noRd
-calculate_word_positions <- function(terms, candidate_words) {
-    if (length(terms) == 0 || length(candidate_words) == 0) {
+calculate_word_positions <- function(tokens, candidate_words) {
+    if (length(tokens) == 0 || length(candidate_words) == 0) {
         return(NULL)
     }
-
-    # Split all terms into words
-    all_term_words <- strsplit(tolower(terms), "\\s+")
-
-    # Calculate average position for each candidate word
-    word_ranks <- list()
-
-    for (word in candidate_words) {
-        positions <- c()
-        for (term_words in all_term_words) {
-            word_idx <- which(term_words == tolower(word))
-            if (length(word_idx) > 0) {
-                positions <- c(positions, word_idx)
-            }
-        }
-        if (length(positions) > 0) {
-            word_ranks[[word]] <- mean(positions)
-        } else {
-            word_ranks[[word]] <- Inf # Word not found in any term
-        }
-    }
-
-    # Order words by their average position
-    if (length(word_ranks) > 0) {
-        sorted_words <- names(sort(unlist(word_ranks)))
-        return(sorted_words)
-    }
-
-    return(NULL)
+    ranks <- setNames(vapply(candidate_words, function(word) {
+        positions <- unlist(lapply(tokens, function(w) which(w == word)),
+                            use.names = FALSE)
+        if (length(positions)) mean(positions) else Inf
+    }, numeric(1), USE.NAMES = FALSE), candidate_words)
+    names(sort(ranks))
 }

@@ -50,6 +50,15 @@ test_that("the ggforce path still draws a single mark-ellipse layer", {
     expect_equal(length(unique(b$data[[1]]$group)), 2L)
 })
 
+test_that("ellipse fill comes from cluster_label, not the grouping column", {
+    nd <- ellipse_node_data()
+    nd$cluster_label <- rep(c("first tag", "second tag"), each = 20)
+    p0 <- ggplot2::ggplot(nd, ggplot2::aes(x = x, y = y))
+
+    p <- p0 + add_ellipse(nd, group_legend = FALSE)
+    expect_equal(rlang::as_name(p$layers[[1]]$mapping$fill), "cluster_label")
+})
+
 test_that("group_legend = TRUE appends the fill legend scale", {
     skip_if_not_installed("ggforce")
     nd <- ellipse_node_data()

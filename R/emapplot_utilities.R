@@ -455,7 +455,14 @@ get_label_location <- function(node_data, label_format) {
     }
     label_x <- stats::aggregate(x ~ color2, node_data, mean)
     label_y <- stats::aggregate(y ~ color2, node_data, mean)
-    data.frame(x = label_x$x, y = label_y$y, label = label_func(label_x$color2))
+    labels <- label_x$color2
+    if ("cluster_label" %in% colnames(node_data)) {
+        label_map <- unique(node_data[, c("color2", "cluster_label")])
+        labels <- label_map$cluster_label[
+            match(label_x$color2, label_map$color2)
+        ]
+    }
+    data.frame(x = label_x$x, y = label_y$y, label = label_func(labels))
 }
 
 
@@ -471,7 +478,6 @@ get_label_location <- function(node_data, label_format) {
 #' @noRd
 groupNode <- function(
     node_data,
-    enrichDf,
     nWords,
     clusterFunction = stats::kmeans,
     nCluster
@@ -502,20 +508,12 @@ groupNode <- function(
             node_data$color2 <- clusterFunction(dat, nCluster)$cluster
         }
     }
-    goid <- enrichDf$ID
-    cluster_color <- unique(node_data$color2)
-    clusters <- lapply(cluster_color, function(i) {
-        goid[which(node_data$color2 == i)]
-    })
-    cluster_label <- sapply(
-        cluster_color,
-        get_wordcloud,
-        node_data = node_data,
-        nWords = nWords
+    ## Keep color2 as the grouping key; the tag is display-only.
+    cluster_label <- get_wordcloud(node_data, nWords = nWords)
+    node_data$cluster_label <- unname(
+        cluster_label[as.character(node_data$color2)]
     )
-    names(cluster_label) <- cluster_color
-    node_data$color2 <- cluster_label[as.character(node_data$color2)]
-    return(node_data)   
+    return(node_data)
 }
 
 ## Is the optional `ggforce` available?  Kept as a one-line helper so that the
@@ -545,10 +543,17 @@ add_ellipse <- function(
     show_legend <- c(group_legend, FALSE)
     names(show_legend) <- c("fill", "color")
 
+    ## Grouping stays on the cluster id; the fill uses the display tag.
+    fill_col <- if ("cluster_label" %in% colnames(node_data)) {
+        "cluster_label"
+    } else {
+        "color2"
+    }
+
     if (.has_ggforce()) {
         layers <- list(ggforce::geom_mark_ellipse(
             data = node_data,
-            aes(x = !!sym('x'), y = !!sym('y'), fill = !!sym('color2')),
+            aes(x = !!sym('x'), y = !!sym('y'), fill = !!sym(fill_col)),
             alpha = alpha,
             color = NA,
             show.legend = show_legend
@@ -562,7 +567,7 @@ add_ellipse <- function(
             aes(
                 x = !!sym('x'),
                 y = !!sym('y'),
-                fill = !!sym('color2'),
+                fill = !!sym(fill_col),
                 group = !!sym('color2')
             ),
             geom = "polygon",

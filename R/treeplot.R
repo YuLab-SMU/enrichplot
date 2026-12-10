@@ -694,18 +694,13 @@ add_clade_labels <- function(
     pdata <- as.data.frame(p$data)
     pdata <- pdata[!is.na(pdata$label), ]
 
-    # Create the required data structure for get_wordcloud
+    # Cluster tags are display-only: the clade itself is keyed by node.
     wordcloud_data <- data.frame(
         name = pdata$label,
         color2 = pdata$group
     )
-
-    # Generate meaningful cluster labels from tip labels
-    cluster_labels <- sapply(names(clades), function(cluster_name) {
-        get_wordcloud(cluster_name, wordcloud_data, nWords = 4)
-    })
-
-    df$labels <- cluster_labels
+    cluster_labels <- get_wordcloud(wordcloud_data, nWords = 4)
+    df$labels <- unname(cluster_labels[as.character(df$cluster)])
 
     # Apply label formatting
     label_func <- default_labeller(label_format)

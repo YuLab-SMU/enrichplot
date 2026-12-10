@@ -1,5 +1,6 @@
-# enrichplot 2.1.1.003
+# enrichplot 2.1.1.004
 
++ cluster tags are now display-only: `get_wordcloud()` returns a named vector keyed by cluster id, and `emapplot()` keeps the id in `color2` with the tag in `cluster_label`, so two clusters with the same tag no longer merge; word order uses cleaned tokens and fallback uses the cluster id (#241, 2026-12-10, Thu)
 + `treeplot()` applies `label_format` to tip labels as well as clade labels, so long term names can be wrapped (ggplot2 `scale_y_discrete()` cannot reach `geom_tiplab()` text; #197, 2026-12-10, Thu)
 + `gseaplot2()` draws a zero baseline on the running enrichment score panel, matching `gseaplot()` (#199, 2026-12-09, Wed)
 + `goplot()` gains `node_label` ("term", "id" or "all") and `colors` so it can reproduce the `plotGOgraph()` induced-DAG look (2026-12-09, Wed)

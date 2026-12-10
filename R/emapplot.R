@@ -713,7 +713,6 @@ emapplot_internal <- function(
         #}
         node_data <- groupNode(
             p@data,
-            as.data.frame(x),
             nWords,
             clusterFunction = clusterFunction,
             nCluster = nCluster
