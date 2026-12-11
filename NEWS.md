@@ -1,5 +1,6 @@
-# enrichplot 2.1.1.004
+# enrichplot 2.1.2
 
++ `llm_cluster_labels()` generates cluster tags with an LLM via `aisdk`; tags are cached inside the enrichment object (up to 100 entries, surviving `saveRDS()`), so repeat plots and reloaded objects do not call the model again, and failures fall back to word-cloud tags (2026-12-11, Fri)
 + cluster tags are now display-only: `get_wordcloud()` returns a named vector keyed by cluster id, and `emapplot()` keeps the id in `color2` with the tag in `cluster_label`, so two clusters with the same tag no longer merge; word order uses cleaned tokens and fallback uses the cluster id (#241, 2026-12-10, Thu)
 + `treeplot()` applies `label_format` to tip labels as well as clade labels, so long term names can be wrapped (ggplot2 `scale_y_discrete()` cannot reach `geom_tiplab()` text; #197, 2026-12-10, Thu)
 + `gseaplot2()` draws a zero baseline on the running enrichment score panel, matching `gseaplot()` (#199, 2026-12-09, Wed)

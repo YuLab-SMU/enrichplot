@@ -480,7 +480,9 @@ groupNode <- function(
     node_data,
     nWords,
     clusterFunction = stats::kmeans,
-    nCluster
+    nCluster,
+    cluster_label = NULL,
+    label_cache = NULL
 ) {
     wrongMessage <- paste(
         "Wrong clusterFunction parameter or unsupported clustering method;",
@@ -509,10 +511,13 @@ groupNode <- function(
         }
     }
     ## Keep color2 as the grouping key; the tag is display-only.
-    cluster_label <- get_wordcloud(node_data, nWords = nWords)
-    node_data$cluster_label <- unname(
-        cluster_label[as.character(node_data$color2)]
+    tags <- .get_cluster_tags(
+        node_data,
+        cluster_label = cluster_label,
+        cache = label_cache,
+        nWords = nWords
     )
+    node_data$cluster_label <- unname(tags[as.character(node_data$color2)])
     return(node_data)
 }
 

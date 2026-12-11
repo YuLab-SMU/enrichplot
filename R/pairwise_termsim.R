@@ -54,7 +54,7 @@ setMethod("pairwise_termsim", signature(x = "mnseaResult"),
             semData = semData
         )
         x@method <- method
-        return(x)
+        return(init_label_cache(x))
     })
 
 #' @rdname pairwise_termsim
@@ -96,7 +96,7 @@ pairwise_termsim.enrichResult <- function(x, method = "JC", semData = NULL, show
     x@termsim <- get_similarity_matrix(y = y, geneSets = geneSets, method = method,
                 semData = semData)
     x@method <- method
-    return(x)
+    return(init_label_cache(x))
 }
 
 
@@ -120,7 +120,7 @@ pairwise_termsim.compareClusterResult <- function(x, method = "JC", semData = NU
     x@termsim <- get_similarity_matrix(y = y_union, geneSets = geneSets, method = method,
                 semData = semData)                              
     x@method <- method
-    return(x)    
+    return(init_label_cache(x))
 }
 
 

@@ -231,7 +231,9 @@ ignored silently.}
 \code{enrichplot_edge_diagnostic} data frame to the returned plot. The
 diagnostic reports retained pairs, rendered edge rows and graph density.}
 
-\item{...}{Additional parameters}
+\item{...}{Additional parameters. \code{cluster_label} can be a function
+\verb{(node_data, nWords)} returning named cluster tags (see
+\code{\link[=llm_cluster_labels]{llm_cluster_labels()}}); tags are cached in \code{x}.}
 }
 \value{
 ggplot object

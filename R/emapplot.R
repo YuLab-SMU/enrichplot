@@ -560,7 +560,8 @@ emapplot_internal <- function(
     nWords = 4,
     nCluster = NULL,
     show_category_size_legend = TRUE,
-    edge_diagnostic = FALSE
+    edge_diagnostic = FALSE,
+    cluster_label = NULL
 ) {
     .emapplot_arg_notices(edge_filter, top_k, target_density, group)
 
@@ -715,7 +716,9 @@ emapplot_internal <- function(
             p@data,
             nWords,
             clusterFunction = clusterFunction,
-            nCluster = nCluster
+            nCluster = nCluster,
+            cluster_label = cluster_label,
+            label_cache = .get_label_cache(x)
         )
 
         p <- p +

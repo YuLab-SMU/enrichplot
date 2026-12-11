@@ -84,7 +84,9 @@ NULL
 #' @rdname emapplot
 #' @param x Enrichment result.
 #' @param showCategory number of categories to display or a vector of terms.
-#' @param ... Additional parameters
+#' @param ... Additional parameters. `cluster_label` can be a function
+#' `(node_data, nWords)` returning named cluster tags (see
+#' [llm_cluster_labels()]); tags are cached in `x`.
 #' @return ggplot object
 #' @export
 #' @examples

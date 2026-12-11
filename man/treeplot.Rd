@@ -33,7 +33,8 @@ treeplot_internal(
   align = "both",
   hexpand = 0.1,
   tiplab_offset = 0.2,
-  cladelab_offset = 1
+  cladelab_offset = 1,
+  cluster_label = NULL
 )
 }
 \arguments{
@@ -72,6 +73,9 @@ treeplot_internal(
 \item{tiplab_offset}{offset for tip labels}
 
 \item{cladelab_offset}{offset for clade labels}
+
+\item{cluster_label}{optional function \verb{(node_data, nWords)} returning named
+cluster tags; see \code{\link[=llm_cluster_labels]{llm_cluster_labels()}}. Tags are cached in \code{x}.}
 }
 \value{
 ggplot object

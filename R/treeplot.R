@@ -50,6 +50,8 @@ setMethod("treeplot", signature(x = "compareClusterResult"), function(x, ...) {
 #' @param hexpand expand x limits by amount of xrange * hexpand
 #' @param tiplab_offset offset for tip labels
 #' @param cladelab_offset offset for clade labels
+#' @param cluster_label optional function `(node_data, nWords)` returning named
+#' cluster tags; see [llm_cluster_labels()]. Tags are cached in `x`.
 #' @return ggplot2 object representing the tree plot
 #' @importFrom ggtree ggtree geom_tiplab geom_tippoint groupClade geom_cladelab geom_hilight
 #' @importFrom ggplot2 scale_size_continuous guides guide_legend guide_colorbar
@@ -71,7 +73,8 @@ treeplot_internal <- function(
     align = "both",
     hexpand = 0.1,
     tiplab_offset = 0.2,
-    cladelab_offset = 1
+    cladelab_offset = 1,
+    cluster_label = NULL
 ) {
     # Input validation
     if (!inherits(x, c("enrichResult", "gseaResult", "compareClusterResult"))) {
@@ -189,7 +192,9 @@ treeplot_internal <- function(
         size_var = size_col,
         split_var = split,
         tiplab_offset = tiplab_offset,
-        cladelab_offset = cladelab_offset
+        cladelab_offset = cladelab_offset,
+        cluster_label = cluster_label,
+        label_cache = .get_label_cache(x)
     )
 
     # Add styling
@@ -256,7 +261,8 @@ treeplot_compareCluster <- function(
     cluster_panel = "pie",
     legend_n = 3,
     colnames_angle = NULL,
-    heatmap_col_width = NULL
+    heatmap_col_width = NULL,
+    cluster_label = NULL
 ) {
     # Prepare data for compareClusterResult
     y <- fortify(
@@ -344,7 +350,9 @@ treeplot_compareCluster <- function(
         tiplab_offset = tiplab_offset,
         cladelab_offset = cladelab_offset,
         label_offset = label_offset,
-        add_tippoint = FALSE # Don't add tip points for compareCluster
+        add_tippoint = FALSE, # Don't add tip points for compareCluster
+        cluster_label = cluster_label,
+        label_cache = .get_label_cache(x)
     )
 
     # Add cluster panel based on type
@@ -561,7 +569,9 @@ create_tree_plot <- function(
     tiplab_offset = 0.2,
     cladelab_offset,
     add_tippoint = TRUE,
-    label_offset = 0
+    label_offset = 0,
+    cluster_label = NULL,
+    label_cache = NULL
 ) {
     # Set colors
     cluster_levels <- paste0("cluster_", sort(unique(as.numeric(clus))))
@@ -616,7 +626,9 @@ create_tree_plot <- function(
             offset = cladelab_offset + label_shift,
             # A single-tip clade already shows its term label; skip the
             # truncated cluster label that would sit next to it.
-            omit_singleton_labels = label_offset > 0
+            omit_singleton_labels = label_offset > 0,
+            cluster_label = cluster_label,
+            label_cache = label_cache
         )
     }
 
@@ -681,7 +693,9 @@ add_clade_labels <- function(
     align,
     split_var = NULL,
     offset,
-    omit_singleton_labels = FALSE
+    omit_singleton_labels = FALSE,
+    cluster_label = NULL,
+    label_cache = NULL
 ) {
     # Prepare clade label data
     df <- data.frame(
@@ -699,7 +713,12 @@ add_clade_labels <- function(
         name = pdata$label,
         color2 = pdata$group
     )
-    cluster_labels <- get_wordcloud(wordcloud_data, nWords = 4)
+    cluster_labels <- .get_cluster_tags(
+        wordcloud_data,
+        cluster_label = cluster_label,
+        cache = label_cache,
+        nWords = 4
+    )
     df$labels <- unname(cluster_labels[as.character(df$cluster)])
 
     # Apply label formatting

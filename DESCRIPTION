@@ -1,6 +1,6 @@
 Package: enrichplot
 Title: Visualization of Functional Enrichment Result
-Version: 2.1.1.004
+Version: 2.1.2
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu", email = "guangchuangyu@gmail.com",   role  = c("aut", "cre"), comment = c(ORCID = "0000-0002-6485-8781"))
     )
@@ -33,6 +33,7 @@ Imports:
     utils,
     yulab.utils (>= 0.2.2)
 Suggests:
+    aisdk,
     AnnotationDbi,
     clusterProfiler,
     cowplot,
