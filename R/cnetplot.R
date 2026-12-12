@@ -159,7 +159,7 @@ cnetplot.enrichResult <- function(
     plot_args <- list(
         x = plot_data$plot_geneSets,
         layout = layout,
-        showCategory = showCategory,
+        showCategory = names(plot_data$plot_geneSets),
         foldChange = plot_data$foldChange,
         fc_threshold = fc_threshold,
         color_category = color_category,

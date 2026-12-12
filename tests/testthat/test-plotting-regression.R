@@ -294,6 +294,23 @@ test_that("cnetplot methods run", {
     expect_ggplot(cnetplot(mock_comparecluster_result(), showCategory = 2))
 })
 
+test_that("cnetplot accepts term IDs in showCategory", {
+    x <- make_rich_enrich_result()
+    ids <- c("T1", "T2")
+    descs <- x@result$Description[match(ids, x@result$ID)]
+
+    p_id <- cnetplot(x, showCategory = ids)
+    expect_ggplot(p_id)
+
+    labels <- unlist(lapply(ggplot2::ggplot_build(p_id)$data,
+                            function(d) d$label), use.names = FALSE)
+    expect_true(all(vapply(descs, function(z) {
+        any(grepl(z, labels, fixed = TRUE))
+    }, logical(1))))
+
+    expect_ggplot(cnetplot(x, showCategory = descs))
+})
+
 test_that("cnetplot supports node_label_size (#41)", {
     expect_ggplot(cnetplot(make_rich_enrich_result(), node_label = "category", node_label_size = 3))
     expect_ggplot(cnetplot(make_rich_gsea_result(), node_label = "all", node_label_size = 4))
