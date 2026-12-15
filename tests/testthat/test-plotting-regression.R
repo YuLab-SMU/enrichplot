@@ -1167,3 +1167,83 @@ test_that("treeplot()/emapplot() explain a missing similarity matrix", {
     )
     expect_error(emapplot(x, showCategory = 2), "pairwise_termsim")
 })
+
+test_that("showCategory = Inf selects all categories (#348)", {
+    # Inf was the historical spelling for "all categories". Every conversion
+    # through as.integer(Inf) produced NA, which either errored (`if (NA <= 0)`)
+    # or silently selected nothing.
+    x <- make_rich_enrich_result()
+    total <- nrow(as.data.frame(x))
+
+    expect_equal(enrichplot:::resolve_show_n(Inf, total), as.integer(total))
+    expect_equal(enrichplot:::resolve_show_n(-Inf, total), 0L)
+    expect_equal(enrichplot:::resolve_show_n(total + 100, total), as.integer(total))
+    expect_equal(enrichplot:::resolve_show_n(2.9, total), 2L)
+    expect_true(is.na(enrichplot:::resolve_show_n(NA_real_, total)))
+    expect_true(is.na(enrichplot:::resolve_show_n("T1", total)))
+
+    # update_n() clamps Inf without warning that it exceeds available items
+    expect_equal(enrichplot:::update_n(x, Inf), total)
+    expect_silent(enrichplot:::update_n(x, Inf))
+
+    # dotplot(): the reported failure — every term must survive selection
+    expect_ggplot(dotplot(x, showCategory = Inf))
+    expect_equal(
+        nrow(ggplot2::layer_data(dotplot(x, showCategory = Inf), 1)),
+        total
+    )
+
+    # the reporter also used split = "ONTOLOGY": Inf must keep all rows,
+    # unlike a finite count, which caps each group
+    grouped <- x
+    result <- grouped@result
+    result$ONTOLOGY <- rep(c("BP", "MF"), length.out = nrow(result))
+    grouped@result <- result
+    expect_ggplot(dotplot(grouped, showCategory = Inf, split = "ONTOLOGY"))
+    expect_equal(
+        nrow(ggplot2::layer_data(
+            dotplot(grouped, showCategory = Inf, split = "ONTOLOGY"), 1
+        )),
+        total
+    )
+    expect_equal(
+        nrow(ggplot2::layer_data(
+            dotplot(grouped, showCategory = 1, split = "ONTOLOGY"), 1
+        )),
+        2L
+    )
+
+    # gseaResult dotplot went through the same subset_dotplot_rows() helper
+    gs <- make_rich_gsea_result()
+    expect_ggplot(dotplot(gs, showCategory = Inf))
+    expect_equal(
+        nrow(ggplot2::layer_data(dotplot(gs, showCategory = Inf), 1)),
+        nrow(as.data.frame(gs))
+    )
+
+    # upsetplot() aborted on Inf because as.integer(Inf) was NA
+    expect_ggplot(upsetplot(x, showCategory = Inf))
+
+    # manhattanplot() labelled nothing (ORA) or errored (compareCluster)
+    p <- manhattanplot(x, showCategory = Inf)
+    expect_ggplot(p)
+    label_layers <- which(vapply(
+        p$layers,
+        function(layer) inherits(layer$geom, "GeomTextRepel"),
+        logical(1)
+    ))
+    expect_length(label_layers, 1)
+    expect_equal(nrow(ggplot2::layer_data(p, label_layers)), total)
+    expect_ggplot(manhattanplot(mock_comparecluster_result(), showCategory = Inf))
+
+    # volplot() built 1:Inf, which errors with "result would be too long"
+    expect_ggplot(volplot(x, showCategory = Inf))
+
+    # mnsea ridgeplot() fell back to 10 terms with a coercion warning
+    m <- mock_mnsea_result()
+    expect_ggplot(ridgeplot(m, showCategory = Inf))
+    expect_equal(
+        enrichplot:::resolve_mnsea_ridge_ids(m, Inf),
+        enrichplot:::resolve_mnsea_ridge_ids(m, nrow(as.data.frame(m)))
+    )
+})

@@ -278,7 +278,7 @@ setMethod(
     }
 
     if (is.numeric(showCategory)) {
-        show_n <- suppressWarnings(as.integer(showCategory[1]))
+        show_n <- resolve_show_n(showCategory[1], n)
         if (is.na(show_n) || show_n <= 0) {
             return(rep(FALSE, n))
         }
@@ -473,15 +473,16 @@ manhattanplot.compareClusterResult <- function(
 
     if (is.numeric(showCategory) && length(showCategory) == 1 &&
         !is.na(showCategory) && showCategory > 0) {
+        show_n <- resolve_show_n(showCategory, nrow(df))
         df_ord <- df[order(df$y, decreasing = TRUE), , drop = FALSE]
         if (is.null(facet) || !facet %in% colnames(df_ord)) {
-            hl_df <- head(df_ord, as.integer(showCategory))
+            hl_df <- head(df_ord, show_n)
         } else {
             keep <- unlist(
                 lapply(
                     split(seq_len(nrow(df_ord)), df_ord[[facet]]),
                     head,
-                    n = as.integer(showCategory)
+                    n = show_n
                 ),
                 use.names = FALSE
             )

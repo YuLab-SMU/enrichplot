@@ -330,7 +330,10 @@ dotplot.enrichResult <- function(
             return(df)
         }
 
-        show_n <- as.integer(showCategory)
+        show_n <- resolve_show_n(showCategory, nrow(df))
+        if (is.na(show_n)) {
+            return(df)
+        }
         if (show_n <= 0) {
             return(df[0, , drop = FALSE])
         }

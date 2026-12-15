@@ -104,8 +104,8 @@ setMethod("upsetplot", signature(x="mnseaResult"),
 #' @noRd
 .upsetplot_check_terms <- function(x, showCategory) {
     if (is.numeric(showCategory)) {
-        n <- as.integer(showCategory)
         total <- nrow(.result_data(x))
+        n <- resolve_show_n(showCategory, total)
         if (is.na(n) || n < 1 || total < 1) {
             yulab.utils::yulab_abort(
                 "no enriched term found: `showCategory` selected no rows. Use a positive number or check the term IDs / descriptions / labels.",

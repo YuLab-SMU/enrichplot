@@ -375,7 +375,7 @@ prune_ridgeplot_groups <- function(
 resolve_mnsea_ridge_ids <- function(object, showCategory = 30) {
     result_df <- .result_data(object)
     if (is.numeric(showCategory)) {
-        n <- min(as.integer(showCategory), nrow(result_df))
+        n <- resolve_show_n(showCategory, nrow(result_df))
         if (is.na(n) || n < 1) {
             yulab_warn(
                 "showCategory should be a positive number of pathways or a vector of selected pathways",

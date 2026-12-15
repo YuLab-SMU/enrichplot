@@ -1,5 +1,6 @@
 # enrichplot 2.1.2
 
++ `showCategory = Inf` means "all categories" again, as before enrichplot 2.0.0. `as.integer(Inf)` used to yield NA, so `dotplot()` errored (#348), `upsetplot()` aborted, `volplot()` failed and `manhattanplot()` labelled nothing; all now select every term, as does the mixed-result `ridgeplot()` (which fell back to 10). Functions routing through `update_n()` no longer warn that Inf exceeds the available items (2026-12-15, Tue)
 + `cnetplot()` accepts term IDs in `showCategory` (as it already did with descriptions) by passing the resolved term labels to the underlying plot; previously an ID selection produced an empty graph (2026-12-11, Fri)
 + `llm_cluster_labels()` generates cluster tags with an LLM via `aisdk`; tags are cached inside the enrichment object (up to 100 entries, surviving `saveRDS()`), so repeat plots and reloaded objects do not call the model again, and failures fall back to word-cloud tags (2026-12-11, Fri)
 + cluster tags are now display-only: `get_wordcloud()` returns a named vector keyed by cluster id, and `emapplot()` keeps the id in `color2` with the tag in `cluster_label`, so two clusters with the same tag no longer merge; word order uses cleaned tokens and fallback uses the cluster id (#241, 2026-12-10, Thu)

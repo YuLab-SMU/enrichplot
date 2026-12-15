@@ -31,9 +31,9 @@ volplot.enrichResult <- function(x, color = "zScore",
         theme_dose(font.size) 
 
     if (is.numeric(showCategory)) {
-        topN <- showCategory
         d <- dplyr::arrange(x@result, dplyr::desc(.data[[color]]))
-        showCategory <- d$Description[1:topN]
+        topN <- resolve_show_n(showCategory, nrow(d))
+        showCategory <- d$Description[seq_len(if (is.na(topN)) 0L else topN)]
     }
 
     label_func <- .label_format(label_format)

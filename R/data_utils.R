@@ -2,6 +2,28 @@
 #'
 #' This file contains data manipulation and processing helper functions
 
+#' Resolve a numeric showCategory count to a bounded integer
+#'
+#' `showCategory = Inf` is the historical spelling for "all categories", but
+#' `as.integer(Inf)` is `NA`, which breaks count arithmetic (`head()`,
+#' `seq_len()`, comparisons). This helper turns a numeric selection into a
+#' finite integer bounded by the number of available categories.
+#'
+#' @param showCategory a numeric count, possibly `Inf`
+#' @param total number of available categories/rows
+#' @return a non-negative integer, or `NA_integer_` when `showCategory` is
+#'   not a single non-missing number (callers then apply their own handling)
+#' @noRd
+resolve_show_n <- function(showCategory, total) {
+    if (!is.numeric(showCategory) || length(showCategory) != 1L ||
+        is.na(showCategory)) {
+        return(NA_integer_)
+    }
+    ## Clamp before as.integer() so a large finite count cannot overflow.
+    ## Inf becomes `total`; -Inf (and other negatives) become 0.
+    as.integer(max(0, min(showCategory, total)))
+}
+
 #' Update showCategory parameter
 #'
 #' @param x input object
@@ -40,6 +62,11 @@ update_n <- function(x, showCategory) {
         nn <- length(x)
     } else {
         nn <- nrow(.result_data(x))
+    }
+    ## Inf means "all categories": clamp without warning about being larger
+    ## than the available items, and let -Inf select none.
+    if (is.infinite(n)) {
+        return(if (n > 0) nn else 0)
     }
     if (nn < n) {
         yulab_warn(
