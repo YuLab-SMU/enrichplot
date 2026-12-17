@@ -191,6 +191,21 @@ fortify_mnsea_subnetwork <- function(
 }
 
 .result_data <- function(x) {
+    ## For ORA/GSEA results, `@result` holds every term that was tested, while
+    ## `as.data.frame()` applies the object's pvalue/qvalue cutoffs and is what
+    ## users see as the reported result. Term selection for plots must use the
+    ## filtered table: reading `@result` lets `showCategory` draw terms that
+    ## failed the cutoffs and can ask for more terms than the similarity
+    ## matrix has (emapplot/treeplot/ssplot: "subscript out of bounds", #349).
+    ## When no term passes the cutoffs, fall back to the raw rows so that
+    ## pairwise_termsim()/emapplot() still work for such results (#269).
+    if (inherits(x, "enrichResult") || inherits(x, "gseaResult")) {
+        df <- as.data.frame(x, stringsAsFactors = FALSE)
+        if (nrow(df) > 0L) {
+            return(df)
+        }
+        return(as.data.frame(x@result, stringsAsFactors = FALSE))
+    }
     if (isS4(x) && "result" %in% methods::slotNames(x)) {
         return(as.data.frame(x@result, stringsAsFactors = FALSE))
     }

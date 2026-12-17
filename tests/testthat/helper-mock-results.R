@@ -44,6 +44,53 @@ mock_foldchange <- function() {
     c(g1 = 1, g2 = 2, g3 = 3)
 }
 
+## An enrichResult whose @result holds every tested term (13), but whose
+## pvalue/qvalue cutoffs report only the first 8. One non-significant term is
+## deliberately given the largest Count so `arrange(desc(Count))` would pick
+## it if a plot read the unfiltered @result (issue #349).
+mock_cutoff_enrich_result <- function() {
+    ids <- sprintf("T%02d", 1:13)
+    pvalue <- c(seq(0.001, 0.02, length.out = 8), c(0.2, 0.3, 0.5, 0.7, 0.97))
+    p.adjust <- stats::p.adjust(pvalue, "BH")
+    gene_sets <- setNames(lapply(seq_along(ids), function(i) {
+        sprintf("g%03d", seq_len(4L + (i %% 3L)))
+    }), ids)
+    counts <- lengths(gene_sets)
+    counts[13] <- 100L
+    result <- data.frame(
+        ID = ids,
+        Description = sprintf("term %02d", seq_along(ids)),
+        GeneRatio = paste0(counts, "/100"),
+        BgRatio = paste0(counts + 20, "/1000"),
+        pvalue = pvalue,
+        p.adjust = p.adjust,
+        qvalue = p.adjust,
+        geneID = vapply(gene_sets, paste, character(1), collapse = "/"),
+        Count = as.integer(counts),
+        stringsAsFactors = FALSE
+    )
+    rownames(result) <- ids
+
+    methods::new(
+        "enrichResult",
+        result = result,
+        pvalueCutoff = 0.05,
+        pAdjustMethod = "BH",
+        qvalueCutoff = 0.05,
+        organism = "mock",
+        ontology = "mock",
+        gene = unique(unlist(gene_sets)),
+        keytype = "UNKNOWN",
+        universe = sprintf("g%03d", 1:100),
+        gene2Symbol = character(),
+        geneSets = gene_sets,
+        readable = FALSE,
+        termsim = matrix(0, 0, 0),
+        method = "",
+        dr = list()
+    )
+}
+
 mock_comparecluster_result <- function() {
     gc <- list(
         A = c("1", "2", "3"),
