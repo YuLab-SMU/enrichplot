@@ -1,3 +1,7 @@
+# enrichplot 2.1.2.001
+
++ `goplot()` builds the GO DAG from the installed 'GO.db' instead of the `gotbl` table shipped in GOSemSim, which was last rebuilt in 2021. Terms added to GO since then were absent from the graph even though their ancestors were already fetched from GO.db, so a selected new term disappeared from the plot; node descriptions and edges now come from the same GO.db that `getAncestors()` reads (2026-12-19, Sat)
+
 # enrichplot 2.1.2
 
 + plot term selection now reads the cutoff-filtered result table instead of the full `@result` slot: `barplot()`, `heatplot()`, `cnetplot()` and `dotplot()` no longer draw terms that fail the result's pvalue/qvalue cutoffs, and `emapplot()`, `treeplot()` and `ssplot()` no longer stop with "subscript out of bounds" when more terms were tested than passed the cutoffs (#349, 2026-12-17, Thu). When no term passes the cutoffs the raw table is still used, so `pairwise_termsim()`/`emapplot()` keep working for such results (#269)

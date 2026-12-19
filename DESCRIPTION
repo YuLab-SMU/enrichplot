@@ -1,6 +1,6 @@
 Package: enrichplot
 Title: Visualization of Functional Enrichment Result
-Version: 2.1.2
+Version: 2.1.2.001
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu", email = "guangchuangyu@gmail.com",   role  = c("aut", "cre"), comment = c(ORCID = "0000-0002-6485-8781"))
     )
@@ -8,6 +8,7 @@ Description: The 'enrichplot' package provides visualization methods for interpr
     It is designed to work with the 'clusterProfiler' ecosystem and builds on 'ggplot2' for flexible and extensible graphics.
 Depends: R (>= 4.2.0)
 Imports:
+    AnnotationDbi,
     aplot (>= 0.2.1),
     DOSE,
     dplyr,
@@ -15,6 +16,7 @@ Imports:
     ggfun (>= 0.1.7),
     ggnewscale,
     ggplot2 (>= 3.5.0),
+    GO.db,
     ggrepel (>= 0.9.0),
     ggtangle (>= 0.0.9),
     ggtree,
@@ -34,7 +36,6 @@ Imports:
     yulab.utils (>= 0.2.2)
 Suggests:
     aisdk,
-    AnnotationDbi,
     clusterProfiler,
     cowplot,
     enrichR,

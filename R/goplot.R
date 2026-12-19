@@ -22,13 +22,11 @@ setMethod("goplot", signature(x = "gseaResult"),
 
 
 
-#' @importFrom utils data
 #' @import GOSemSim
 #' @importFrom ggplot2 scale_fill_gradientn
 #' @importFrom grid arrow
 #' @importFrom grid unit
 #' @importFrom rlang check_installed
-#' @importFrom yulab.utils get_cache_item
 goplot.enrichResult <- function(x, showCategory = 10, color = "p.adjust",
                                 layout = igraph::layout_with_sugiyama, geom = "text", 
                                 ID = "Description", node_label = "term",
@@ -42,15 +40,6 @@ goplot.enrichResult <- function(x, showCategory = 10, color = "p.adjust",
     selected <- select_terms(x, showCategory)
     id <- selected$ids
 
-    GOSemSim_initial()
-    .GOSemSimEnv <- get_cache_item(".GOSemSimEnv")
-    gotbl <- .GOSemSimEnv$gotbl
-
-    if (inherits(gotbl, "character")) {
-        utils::data("gotbl", package = "GOSemSim", envir = environment())
-        gotbl <- get("gotbl")
-    }
-
     GOANCESTOR <- getAncestors(onto)
 
     anc <- GOANCESTOR[id]
@@ -62,17 +51,9 @@ goplot.enrichResult <- function(x, showCategory = 10, color = "p.adjust",
     uanc <- unique(unlist(anc))
     uanc <- uanc[!uanc %in% ca]
     dag_ids <- unique(c(id, uanc))
-    dag <- gotbl[gotbl$go_id %in% dag_ids,]
-
-    edge <- dag[, c(5, 1, 4)]
-    node <- unique(gotbl[gotbl$go_id %in% dag_ids, 1:3])
-    valid_vertices <- node$go_id
-    edge <- edge[
-        edge[, 1] %in% valid_vertices &
-        edge[, 2] %in% valid_vertices,
-        ,
-        drop = FALSE
-    ]
+    dag <- goplot_dag_data(dag_ids, onto)
+    edge <- dag$edge
+    node <- dag$node
     node$color <- x[node$go_id, color]
     node$size <- sapply(geneSets[node$go_id], length)
     node$plot_label <- make_goplot_label(node, node_label, ID)
@@ -119,6 +100,61 @@ goplot.enrichResult <- function(x, showCategory = 10, color = "p.adjust",
     }
 
     return(p)
+}
+
+#' Build the induced GO DAG from the installed GO.db
+#'
+#' The graph used to be read from the `gotbl` table shipped in GOSemSim, which
+#' was last rebuilt in 2021. Terms GO.db added since then were missing from it
+#' even though `getAncestors()` already came from GO.db, so a selected term
+#' added after 2021 disappeared from the plot. Edges and term descriptions now
+#' come from the installed GO.db, matching `getAncestors()`.
+#'
+#' @param dag_ids GO IDs to include (selected terms plus their ancestors).
+#' @param ont one of "BP", "MF" or "CC".
+#' @return a list with data frames `edge` (parent, go_id, relationship) and
+#'   `node` (go_id, Term, Ontology).
+#' @noRd
+goplot_dag_data <- function(dag_ids, ont) {
+    parents <- getParents(ont)
+    known_parents <- dag_ids[dag_ids %in% names(parents)]
+    pid <- parents[known_parents]
+    n <- lengths(pid)
+    edge <- data.frame(
+        parent = unlist(pid, use.names = FALSE),
+        go_id = rep(known_parents, n),
+        relationship = unlist(lapply(pid, names), use.names = FALSE),
+        stringsAsFactors = FALSE
+    )
+
+    term_keys <- AnnotationDbi::keys(GO.db::GOTERM)
+    known_terms <- dag_ids[dag_ids %in% term_keys]
+    if (length(known_terms) > 0L) {
+        node <- data.frame(
+            go_id = known_terms,
+            Term = unname(AnnotationDbi::Term(GO.db::GOTERM[known_terms])),
+            Ontology = unname(AnnotationDbi::Ontology(GO.db::GOTERM[known_terms])),
+            stringsAsFactors = FALSE
+        )
+    } else {
+        node <- data.frame(
+            go_id = character(),
+            Term = character(),
+            Ontology = character(),
+            stringsAsFactors = FALSE
+        )
+    }
+
+    valid_vertices <- node$go_id
+    edge <- edge[
+        edge$parent %in% valid_vertices &
+        edge$go_id %in% valid_vertices,
+        ,
+        drop = FALSE
+    ]
+    node <- node[order(node$go_id), , drop = FALSE]
+    edge <- edge[order(edge$go_id, edge$parent), , drop = FALSE]
+    list(edge = edge, node = node)
 }
 
 #' Build the text shown inside goplot term nodes
@@ -185,5 +221,5 @@ goplot_ontology <- function(x) {
 }
 
 #' @importFrom utils getFromNamespace
-GOSemSim_initial <- getFromNamespace(".initial", "GOSemSim")
 getAncestors <- getFromNamespace("getAncestors", "GOSemSim")
+getParents <- getFromNamespace("getParents", "GOSemSim")

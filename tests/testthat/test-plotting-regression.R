@@ -1247,3 +1247,39 @@ test_that("showCategory = Inf selects all categories (#348)", {
         enrichplot:::resolve_mnsea_ridge_ids(m, nrow(as.data.frame(m)))
     )
 })
+
+test_that("goplot reads the GO DAG from the installed GO.db", {
+    skip_if_not_installed("GO.db")
+    skip_if_not_installed("ggarchery")
+    skip_if_not_installed("glue")
+
+    bp <- GOSemSim:::getParents("BP")
+    e <- new.env()
+    tryCatch(utils::data("gotbl", package = "GOSemSim", envir = e),
+             error = function(err) NULL)
+    if (is.null(e$gotbl)) skip("shipped gotbl table is no longer available")
+    old <- unique(e$gotbl$go_id[e$gotbl$Ontology == "BP"])
+    new_terms <- setdiff(names(bp), old)
+    new_terms <- new_terms[vapply(bp[new_terms],
+                                  function(p) any(p != "all"), logical(1))]
+    skip_if(length(new_terms) == 0L)
+
+    term <- new_terms[1]
+    goterm <- GO.db::GOTERM
+    desc <- unname(AnnotationDbi::Term(goterm[term]))
+
+    x <- make_goplot_root_enrich_result()
+    x@result <- data.frame(
+        ID = term, Description = desc,
+        GeneRatio = "1/10", BgRatio = "20/500",
+        pvalue = 0.01, p.adjust = 0.02, qvalue = 0.02,
+        geneID = "g1", Count = 1L, stringsAsFactors = FALSE
+    )
+    rownames(x@result) <- term
+    x@geneSets <- stats::setNames(list("g1"), term)
+
+    p <- goplot(x, showCategory = 1, geom = "label", node_label = "id")
+    labels <- unlist(lapply(ggplot2::ggplot_build(p)$data,
+                            function(d) d$label))
+    expect_true(any(grepl(term, labels, fixed = TRUE)))
+})
