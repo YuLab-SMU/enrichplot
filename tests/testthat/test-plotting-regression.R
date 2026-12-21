@@ -1012,6 +1012,28 @@ test_that("gseaplot2 and gsearank run", {
     expect_ggplot(gsearank(x, geneSetID = 1))
 })
 
+test_that("gsearank table leading edge matches core_enrichment for NES < 0", {
+    x <- mock_gsearank_negative_result()
+
+    tbl <- gsearank(x, "Tneg", output = "table")
+    expect_equal(
+        names(tbl),
+        c("gene", "rank in geneList", "running ES", "core enrichment")
+    )
+    expect_equal(tbl$gene[tbl$`core enrichment` == "YES"], "g09")
+    expect_equal(
+        sort(tbl$gene[tbl$`core enrichment` == "YES"]),
+        sort(strsplit(x["Tneg", "core_enrichment"], "/")[[1]])
+    )
+
+    tbl_pos <- gsearank(x, "Tpos", output = "table")
+    expect_equal(
+        tbl_pos$gene[tbl_pos$`core enrichment` == "YES"],
+        c("g01", "g02", "g03")
+    )
+    expect_ggplot(gsearank(x, "Tneg"))
+})
+
 test_that("gseaplot2 gglist objects work with cowplot grids", {
     skip_if_not_installed("cowplot")
 

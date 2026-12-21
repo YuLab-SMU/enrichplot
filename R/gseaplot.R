@@ -811,17 +811,23 @@ gsearank <- function(x, geneSetID, title = "", output = "plot", layer = NULL) {
 
     position <- NULL
     gsdata <- gsInfo(x, geneSetID, layer = layer)
-    gsdata <- subset(gsdata, position == 1)
 
     if (output == "table") {
-        res <- gsdata[, c("gene", "x", "runningScore")]
+        hits <- subset(gsdata, position == 1)
+        res <- hits[, c("gene", "x", "runningScore")]
+        res$core <- "NO"
+        ## Locate the running-sum extremum on the full ranked list: for
+        ## NES < 0 the minimum can fall on a non-member gene, so taking the
+        ## minimum after subsetting to member rows can start the leading
+        ## edge too early (#350).
         if (x[geneSetID, "NES"] > 0) {
-            res$core <- "NO"
-            res$core[1:which.max(gsdata$runningScore)] <- "YES"
+            extremum <- gsdata$x[which.max(gsdata$runningScore)]
+            core <- res$x <= extremum
         } else {
-            res$core <- "NO"
-            res$core[which.min(gsdata$runningScore):nrow(res)] <- "YES"
+            extremum <- gsdata$x[which.min(gsdata$runningScore)]
+            core <- res$x >= extremum
         }
+        res$core[core] <- "YES"
         names(res) <- c(
             "gene",
             "rank in geneList",
@@ -831,6 +837,8 @@ gsearank <- function(x, geneSetID, title = "", output = "plot", layer = NULL) {
         rownames(res) <- NULL
         return(res)
     }
+
+    gsdata <- subset(gsdata, position == 1)
 
     p <- ggplot(gsdata, aes(x = .data$x, y = .data$runningScore)) +
         geom_segment(aes(xend = .data$x, yend = 0)) +

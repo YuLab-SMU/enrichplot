@@ -1,5 +1,6 @@
 # enrichplot 2.1.2.001
 
++ `gsearank(output = "table")` locates the running-sum extremum on the full ranked list before subsetting to gene-set members, so the `core enrichment` column for NES < 0 gene sets matches `core_enrichment` instead of flagging member genes before the true minimum as core (#350, 2026-12-21, Mon)
 + `goplot()` builds the GO DAG from the installed 'GO.db' instead of the `gotbl` table shipped in GOSemSim, which was last rebuilt in 2021. Terms added to GO since then were absent from the graph even though their ancestors were already fetched from GO.db, so a selected new term disappeared from the plot; node descriptions and edges now come from the same GO.db that `getAncestors()` reads (2026-12-19, Sat)
 
 # enrichplot 2.1.2

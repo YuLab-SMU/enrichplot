@@ -243,6 +243,57 @@ mock_mnsea_result <- function() {
     )
 }
 
+## Regression fixture for #350: Tneg has NES < 0 and its running-sum minimum
+## falls on the non-member gene at rank 8. Among member rows alone the lowest
+## running score belongs to g07 (rank 7), before that minimum, so a leading
+## edge computed after subsetting to members wrongly includes g07 as well.
+mock_gsearank_negative_result <- function() {
+    gene_list <- c(
+        g01 = 1.0, g02 = 0.5, g03 = 0.4, g04 = 0.3,
+        g05 = 0.2, g06 = 0.1, g07 = -0.1, g08 = -1,
+        g09 = -5, g10 = -6, g11 = -7, g12 = -8
+    )
+    gene_sets <- list(
+        Tneg = c("g02", "g07", "g09"),
+        Tpos = c("g01", "g02", "g03")
+    )
+    result <- data.frame(
+        ID = c("Tneg", "Tpos"),
+        Description = c("negative set", "positive set"),
+        setSize = c(3L, 3L),
+        enrichmentScore = c(-0.5595238, 1),
+        NES = c(-1.2, 1.3),
+        pvalue = c(0.01, 0.01),
+        p.adjust = c(0.02, 0.02),
+        qvalue = c(0.02, 0.02),
+        rank = c(5L, 3L),
+        leading_edge = c(
+            "tags=33%, list=42%, signal=26%",
+            "tags=100%, list=25%, signal=100%"
+        ),
+        core_enrichment = c("g09", "g01/g02/g03"),
+        stringsAsFactors = FALSE
+    )
+    rownames(result) <- result$ID
+
+    methods::new(
+        "gseaResult",
+        result = result,
+        organism = "mock",
+        setType = "mock",
+        geneSets = gene_sets,
+        geneList = gene_list,
+        keytype = "UNKNOWN",
+        permScores = matrix(0, 0, 0),
+        params = list(exponent = 1),
+        gene2Symbol = character(),
+        readable = FALSE,
+        termsim = matrix(0, 0, 0),
+        method = "",
+        dr = list()
+    )
+}
+
 mock_nsea_result <- function() {
     result <- data.frame(
         ID = c("T1", "T2"),
