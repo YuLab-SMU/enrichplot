@@ -1,5 +1,7 @@
 loadNamespace("DOSE")
-loadNamespace("clusterProfiler")
+if (requireNamespace("clusterProfiler", quietly = TRUE)) {
+    loadNamespace("clusterProfiler")
+}
 loadNamespace("enrichit")
 
 mock_enrich_result <- function() {

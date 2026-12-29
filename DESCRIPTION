@@ -1,6 +1,6 @@
 Package: enrichplot
 Title: Visualization of Functional Enrichment Result
-Version: 2.1.2.001
+Version: 2.1.2.002
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu", email = "guangchuangyu@gmail.com",   role  = c("aut", "cre"), comment = c(ORCID = "0000-0002-6485-8781"))
     )
@@ -54,6 +54,7 @@ Suggests:
     gridExtra,
     gson,
     Matrix,
+    meshes,
     org.Hs.eg.db,
     knitr,
     rmarkdown,
@@ -72,3 +73,4 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1
 Config/testthat/edition: 3
+RoxygenNote: 7.3.1

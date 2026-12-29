@@ -1,3 +1,9 @@
+# enrichplot 2.1.2.002
+
++ export `subset_category()` to unify `showCategory` selection (numeric top-N, `Inf`, `0`, term IDs, `"Description [ID]"` labels, descriptions, and per-group `split`) across `fortify()` and `ridgeplot(core_enrichment = FALSE)`; disambiguate distinct-ID homonyms in `fortify()` and pie helpers without suffixing shared IDs across clusters (2026-12-29, Tue)
++ vectorize `.cal_jc_similarity()` via sparse `Matrix::tcrossprod()` and `filter_emap_edges("top_k")` via radix pair deduplication while keeping bit-exact similarity scores and edge masks (2026-12-29, Tue)
++ `emapplot()` now writes `p$data` without ggplot2 S7 `@data` deprecation warnings and persists `cluster_id`, `cluster_label` and `attr(p, "cluster_data")` on grouped networks; `groupNode()` recovers safely when a custom `clusterFunction` errors or returns `NULL`, `get_similarity_matrix()` routes `DOID`/`HP`/`MP`/MeSH IDs cleanly (including 1-term matrices), and `dotplot2()` subsets `@compareClusterResult` directly without requiring `clusterProfiler` attached (2026-12-29, Tue)
+
 # enrichplot 2.1.2.001
 
 + `gsearank(output = "table")` locates the running-sum extremum on the full ranked list before subsetting to gene-set members, so the `core enrichment` column for NES < 0 gene sets matches `core_enrichment` instead of flagging member genes before the true minimum as core (#350, 2026-12-21, Mon)

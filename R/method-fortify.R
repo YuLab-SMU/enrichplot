@@ -33,47 +33,31 @@ fortify.compareClusterResult <- function(
         clProf.df$.sign[clProf.df$NES < 0] <- "suppressed"
         clProf.df$GeneRatio <- clProf.df$Count / clProf.df$setSize
     }
-    ## get top 5 (default) categories of each gene cluster.
-    if (is.null(showCategory)) {
-        result <- clProf.df
-    } else if (is.numeric(showCategory)) {
-        topN <- function(res, showCategory) {
-            if ("pvalue" %in% colnames(res)) {
-                res <- arrange(res, .data$pvalue)
-            } else {
-                ## for groupGO
-                res <- arrange(res, desc(.data$Count))
-            }
-
-            res %>% 
-                group_by(.data$Cluster) %>% 
-                slice_head(n = showCategory) %>% 
-                ungroup() %>%
-                as.data.frame()
-        }
-
-        if (!is.null(.split) && .split %in% colnames(clProf.df)) {
-            lres <- split(clProf.df, as.character(clProf.df[, .split]))
-            lres <- lapply(lres, topN, showCategory = showCategory)
-            result <- as.data.frame(bind_rows(lres))
-        } else {
-            result <- topN(clProf.df, showCategory)
-        }
-    } else {
-        result <- subset(clProf.df, Description %in% showCategory)
-    }
-
-    ID <- NULL
-    if (includeAll == TRUE) {
-        result <- subset(clProf.df, ID %in% result$ID)
-    }
+    ## Unified category subsetting (numeric, Inf, 0, ID, label, Description)
+    result <- subset_category(
+        clProf.df,
+        showCategory = showCategory,
+        split = .split,
+        includeAll = includeAll
+    )
 
     ## remove zero count
     result$Description <- as.character(result$Description) ## un-factor
-    GOlevel <- result[, c("ID", "Description")] ## GO ID and Term
+    if (nrow(result) == 0L) {
+        result$Description <- factor(character(0))
+        return(result)
+    }
+    if (all(c("ID", "Description") %in% colnames(result))) {
+        result$Description <- .disambiguate_by_id(result)
+    }
+    GOlevel <- result[, c("ID", "Description"), drop = FALSE] ## ID and Term
     GOlevel <- unique(GOlevel)
 
-    result <- result[result$Count != 0, ]
+    result <- result[result$Count != 0, , drop = FALSE]
+    if (nrow(result) == 0L) {
+        result$Description <- factor(character(0))
+        return(result)
+    }
     result$Description <- factor(
         result$Description,
         levels = unique(rev(GOlevel[, 2]))
@@ -92,14 +76,15 @@ fortify.compareClusterResult <- function(
         ## label GO Description with gene counts.
         result$Description <- paste0(result$Description, " (", result$Total, ")")
 
-        ## restore the original order of GO Description
-        xx <- result[, c(2, 3)]
-        xx <- unique(xx)
-        rownames(xx) <- xx[, 1]
-        Termlevel <- xx[as.character(GOlevel[, 1]), 2]
+        ## restore the original order of GO Description using named columns
+        ## (avoids duplicate row.names crash when ONTOLOGY or formula columns shift indices)
+        xx <- unique(result[, c("ID", "Description"), drop = FALSE])
+        rownames(xx) <- as.character(xx[["ID"]])
+        keep_ids <- intersect(as.character(GOlevel[, 1]), rownames(xx))
+        Termlevel <- xx[keep_ids, "Description"]
 
         ##drop the *Total* column
-        result <- result[, colnames(result) != "Total"]
+        result <- result[, colnames(result) != "Total", drop = FALSE]
 
         result$Description <- factor(
             result$Description,
@@ -284,7 +269,7 @@ fortify.mnseaResult <- function(
 
     if (is.numeric(showCategory)) {
         rank_df <- .rank_mnsea_terms(df, by = by)
-        show_n <- min(showCategory, nrow(rank_df))
+        show_n <- resolve_show_n(showCategory, nrow(rank_df))
         rank_df <- rank_df[seq_len(show_n), , drop = FALSE]
         df <- df[df$ID %in% rank_df$ID, , drop = FALSE]
         term_levels <- rank_df$Description
@@ -315,66 +300,70 @@ fortify_internal <- function(
     split = NULL
 ) {
     res <- .result_data(model)
-    res <- res[!is.na(res$Description), ]
+    res <- res[!is.na(res$Description), , drop = FALSE]
     if (inherits(model, "gseaResult")) {
         res$Count <- str_count(res$core_enrichment, "/")
-        res$.sign <- "activated"
-        res$.sign[res$NES < 0] <- "suppressed"
+        res$.sign <- rep("activated", nrow(res))
+        if (nrow(res) > 0L) {
+            res$.sign[res$NES < 0] <- "suppressed"
+        }
     }
-    if (drop) {
-        res <- res[res$Count != 0, ]
+    if (drop && nrow(res) > 0L) {
+        res <- res[res$Count != 0, , drop = FALSE]
     }
     if (inherits(model, "gseaResult")) {
-        res$GeneRatio <- res$Count / res$setSize
+        res$GeneRatio <- if (nrow(res) == 0L) numeric(0) else res$Count / res$setSize
     } else if (inherits(model, "enrichResult")) {
-        res$GeneRatio <- parse_ratio(res$GeneRatio)
+        res$GeneRatio <- if (nrow(res) == 0L) numeric(0) else parse_ratio(res$GeneRatio)
         if ("BgRatio" %in% colnames(res)) {
             ## groupGO output doesn't have this column
-            res$BgRatio <- parse_ratio(res$BgRatio)
+            res$BgRatio <- if (nrow(res) == 0L) numeric(0) else parse_ratio(res$BgRatio)
         }
     }
 
-    if (order) {
+    if (order && nrow(res) > 0L) {
         if (by == "Count") {
             idx <- order(res$Count, decreasing = TRUE)
         } else {
             idx <- order(res$GeneRatio, decreasing = TRUE)
         }
-        res <- res[idx, ]
+        res <- res[idx, , drop = FALSE]
     }
 
-    topN <- function(res, showCategory) {
-        if (is.numeric(showCategory)) {
-            if (showCategory <= nrow(res)) {
-                res <- res[1:showCategory, ]
-            }
-        } else {
-            ## selected categories
-            res <- res[res$Description %in% showCategory, ]
-        }
-        return(res)
-    }
+    res <- subset_category(
+        res,
+        showCategory = showCategory,
+        split = split,
+        includeAll = FALSE
+    )
 
-    if (is.null(split)) {
-        res <- topN(res, showCategory)
-    } else {
-        lres <- split(res, as.character(res[, split]))
-        lres <- lapply(lres, topN, showCategory = showCategory)
-        res <- do.call('rbind', lres)
+    if (nrow(res) > 0L && all(c("ID", "Description") %in% colnames(res))) {
+        res$Description <- .disambiguate_by_id(res)
     }
 
     res$Description <- factor(
         res$Description,
-        levels = rev(unique(res$Description))
+        levels = rev(unique(as.character(res$Description)))
     )
 
     return(res)
 }
 
 str_count <- function(string, pattern = "") {
-    sapply(string, FUN = function(i) {
-        length(unlist(strsplit(i, split = pattern)))
-    })
+    if (length(string) == 0L) {
+        return(integer(0))
+    }
+    vapply(
+        as.character(string),
+        FUN = function(i) {
+            if (is.na(i) || !nzchar(i)) {
+                return(0L)
+            }
+            length(strsplit(i, split = pattern)[[1L]])
+        },
+        FUN.VALUE = integer(1L),
+        USE.NAMES = FALSE
+    )
 }
 
 parse_ratio <- function(ratio) {

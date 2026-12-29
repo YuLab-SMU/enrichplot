@@ -713,13 +713,21 @@ emapplot_internal <- function(
         # p <- p + ggnewscale::new_scale_color()
         #}
         node_data <- groupNode(
-            p@data,
+            p$data,
             nWords,
             clusterFunction = clusterFunction,
             nCluster = nCluster,
             cluster_label = cluster_label,
             label_cache = .get_label_cache(x)
         )
+        p$data$color2 <- node_data$color2
+        p$data$cluster_id <- node_data$color2
+        p$data$cluster_label <- node_data$cluster_label
+        keep_cluster_cols <- intersect(
+            c("name", "cluster_id", "cluster_label", "color2", "x", "y"),
+            colnames(p$data)
+        )
+        attr(p, "cluster_data") <- p$data[, keep_cluster_cols, drop = FALSE]
 
         p <- p +
             add_ellipse(

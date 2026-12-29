@@ -9,9 +9,11 @@
 #' @param semData GOSemSimDATA object
 #' @noRd
 get_similarity_matrix <- function(y, geneSets, method, semData = NULL) {
-    id <- y[, "ID"]
+    id <- as.character(y[, "ID"])
+    if (length(id) == 0L) {
+        return(matrix(numeric(0), nrow = 0L, ncol = 0L))
+    }
     geneSets <- geneSets[id]
-    y_id <- unlist(strsplit(y$ID[1], ":"))[1]
     ## Choose the method to calculate the similarity
     if (method == "JC") {
         w <- .cal_jc_similarity(geneSets, id = id, name = y$Description)
@@ -20,6 +22,7 @@ get_similarity_matrix <- function(y, geneSets, method, semData = NULL) {
         return(w)
     }
 
+    y_id <- unlist(strsplit(id[1L], ":", fixed = TRUE))[1L]
     if (y_id == "GO") {
         if (is.null(semData)) {
             stop(
@@ -34,10 +37,44 @@ get_similarity_matrix <- function(y, geneSets, method, semData = NULL) {
             measure = method,
             combine = NULL
         )
+    } else if (y_id == "DOID") {
+        w <- DOSE::doseSim(id, id, measure = method, ont = "HDO")
+    } else if (y_id == "HP") {
+        w <- DOSE::doseSim(id, id, measure = method, ont = "HPO")
+    } else if (y_id == "MP") {
+        w <- DOSE::doseSim(id, id, measure = method, ont = "MPO")
+    } else if (grepl("^[CDQ][0-9]{6,}$", id[1L]) ||
+               (!is.null(semData) && inherits(semData, "GOSemSimDATA"))) {
+        if (is.null(semData)) {
+            yulab.utils::yulab_abort(paste0(
+                "The `semData` parameter is required for semantic similarity ",
+                "(`method = '", method, "'`) on MeSH terms; construct it via ",
+                "`meshes::meshdata()` or use `method = 'JC'`."
+            ))
+        }
+        if (requireNamespace("meshes", quietly = TRUE) &&
+            all(toupper(semData@ont) %in% LETTERS)) {
+            w <- meshes::meshSim(id, id, measure = method, semData = semData)
+        } else {
+            w <- GOSemSim::termSim(id, id, semData, method)
+        }
+    } else {
+        yulab.utils::yulab_abort(paste0(
+            "Semantic similarity `method = '", method, "'` is not supported ",
+            "for term IDs like '", id[1L], "'. Use `method = 'JC'` (Jaccard) ",
+            "or supply a compatible ontology `semData` object."
+        ))
     }
 
-    if (y_id == "DOID") {
-        w <- DOSE::doSim(id, id, measure = method)
+    if (!is.matrix(w)) {
+        w <- matrix(
+            as.numeric(w),
+            nrow = length(id),
+            ncol = length(id),
+            dimnames = list(id, id)
+        )
+    } else if (is.null(colnames(w))) {
+        rownames(w) <- colnames(w) <- id
     }
     rownames(y) <- y$ID
     rownames(w) <- colnames(w) <- unname(get_term_labels(y, colnames(w)))
@@ -116,50 +153,47 @@ filter_emap_edges <- function(
         return(keep)
     }
 
-    ## Work with unique, unordered pairs for the two density-oriented modes.
+    ## Vectorized deduplication of unordered pairs via single radix sort.
     valid_idx <- which(valid)
     left <- pmin(from[valid_idx], to[valid_idx])
     right <- pmax(from[valid_idx], to[valid_idx])
     pair_key <- paste(left, right, sep = "\\r")
-    pair_rows <- split(valid_idx, pair_key)
-    pair_names <- names(pair_rows)
-    pair_left <- vapply(pair_rows, function(ii) {
-        min(from[ii[1L]], to[ii[1L]])
-    }, character(1L))
-    pair_right <- vapply(pair_rows, function(ii) {
-        max(from[ii[1L]], to[ii[1L]])
-    }, character(1L))
-    pair_idx <- vapply(pair_rows, function(ii) {
-        ii[order(-similarity[ii], from[ii], to[ii], method = "radix")[1L]]
-    }, integer(1L))
+
+    ord_v <- order(
+        pair_key,
+        -similarity[valid_idx],
+        from[valid_idx],
+        to[valid_idx],
+        method = "radix"
+    )
+    sorted_keys <- pair_key[ord_v]
+    first_mask <- !duplicated(sorted_keys)
+
+    pair_names <- sorted_keys[first_mask]
+    pair_left <- left[ord_v][first_mask]
+    pair_right <- right[ord_v][first_mask]
+    pair_idx <- valid_idx[ord_v][first_mask]
     pair_similarity <- similarity[pair_idx]
-    eligible_pairs <- pair_names[pair_similarity >= min_edge]
+
+    elig_mask <- pair_similarity >= min_edge
+    if (!any(elig_mask)) {
+        return(keep)
+    }
+    eligible_pairs <- pair_names[elig_mask]
+    e_left <- pair_left[elig_mask]
+    e_right <- pair_right[elig_mask]
+    e_sim <- pair_similarity[elig_mask]
 
     if (edge_filter == "top_k") {
-        if (length(eligible_pairs) == 0L) {
-            return(keep)
-        }
-        eligible_idx <- match(eligible_pairs, pair_names)
-        terms <- sort(unique(c(
-            pair_left[eligible_idx], pair_right[eligible_idx]
-        )))
-        selected_pairs <- character()
-        for (term in terms) {
-            incident <- eligible_idx[
-                pair_left[eligible_idx] == term |
-                    pair_right[eligible_idx] == term
-            ]
-            ord <- order(
-                -pair_similarity[incident],
-                pair_names[incident],
-                method = "radix"
-            )
-            selected_pairs <- c(
-                selected_pairs,
-                pair_names[incident[ord[seq_len(min(length(ord), top_k))]]]
-            )
-        }
-        keep[valid_idx] <- pair_key %in% unique(selected_pairs)
+        ord_e <- order(-e_sim, eligible_pairs, method = "radix")
+        ## Interleave (left, right) per sorted edge so both endpoints preserve
+        ## strict global (-similarity, pair_name) priority under radix sort.
+        end_terms <- as.vector(rbind(e_left[ord_e], e_right[ord_e]))
+        end_pairs <- rep(eligible_pairs[ord_e], each = 2L)
+        ord_t <- order(end_terms, method = "radix")
+        within_rank <- sequence(rle(end_terms[ord_t])$lengths)
+        selected_pairs <- unique(end_pairs[ord_t][within_rank <= top_k])
+        keep[valid_idx] <- pair_key %in% selected_pairs
         return(keep)
     }
 
@@ -175,12 +209,7 @@ filter_emap_edges <- function(
     if (n_keep == 0L) {
         return(keep)
     }
-    eligible_idx <- match(eligible_pairs, pair_names)
-    ord <- order(
-        -pair_similarity[eligible_idx],
-        pair_names[eligible_idx],
-        method = "radix"
-    )
+    ord <- order(-e_sim, eligible_pairs, method = "radix")
     selected_pairs <- eligible_pairs[ord[seq_len(n_keep)]]
     keep[valid_idx] <- pair_key %in% selected_pairs
     keep
@@ -476,6 +505,42 @@ get_label_location <- function(node_data, label_format) {
 #' @param nCluster Numeric, the number of clusters,
 #' the default value is square root of the number of nodes.
 #' @noRd
+.resolve_cluster_function <- function(clusterFunction) {
+    if (is.function(clusterFunction)) {
+        return(clusterFunction)
+    }
+    if (is.character(clusterFunction) && length(clusterFunction) == 1L &&
+        !is.na(clusterFunction) && nzchar(clusterFunction)) {
+        if (grepl("::", clusterFunction, fixed = TRUE)) {
+            parts <- strsplit(clusterFunction, "::", fixed = TRUE)[[1L]]
+            if (length(parts) == 2L) {
+                return(getExportedValue(parts[1L], parts[2L]))
+            }
+        }
+        return(match.fun(clusterFunction))
+    }
+    NULL
+}
+
+.safe_kmeans_cluster <- function(dat, nCluster) {
+    n_pts <- nrow(dat)
+    if (n_pts == 0L) {
+        return(integer(0))
+    }
+    u_dat <- unique(dat)
+    n_distinct <- nrow(u_dat)
+    k <- max(1L, min(as.integer(nCluster), n_distinct))
+    if (k <= 1L || n_distinct <= 1L) {
+        return(rep(1L, n_pts))
+    }
+    if (k >= n_distinct || k >= n_pts) {
+        pt_key <- paste(dat$x, dat$y, sep = "\r")
+        u_key <- paste(u_dat$x, u_dat$y, sep = "\r")
+        return(match(pt_key, u_key))
+    }
+    stats::kmeans(dat, centers = k)$cluster
+}
+
 groupNode <- function(
     node_data,
     nWords,
@@ -488,26 +553,50 @@ groupNode <- function(
         "Wrong clusterFunction parameter or unsupported clustering method;",
         "set to default `clusterFunction = kmeans`"
     )
-    if (is.character(clusterFunction)) {
-        clusterFunction <- eval(parse(text = clusterFunction))
-    }
+    resolved_fun <- tryCatch(
+        .resolve_cluster_function(clusterFunction),
+        error = function(e) NULL
+    )
     if (!"color2" %in% colnames(node_data)) {
         dat <- data.frame(x = node_data$x, y = node_data$y)
-        nCluster <- ifelse(
-            is.null(nCluster),
-            floor(sqrt(nrow(dat))),
-            min(nCluster, nrow(dat))
-        )
-        node_data$color2 <- tryCatch(
-            expr = clusterFunction(dat, nCluster)$cluster,
-            error = function(e) {
-                message(wrongMessage)
-                clusterFunction(dat, nCluster)$cluster
-            }
-        )
-        if (is.null(node_data$color2)) {
+        n_pts <- nrow(dat)
+        if (n_pts == 0L) {
+            node_data$color2 <- integer(0)
+            node_data$cluster_label <- character(0)
+            return(node_data)
+        }
+        n_k <- if (is.null(nCluster) || length(nCluster) == 0L || is.na(nCluster[1L])) {
+            max(1L, floor(sqrt(n_pts)))
+        } else {
+            max(1L, min(as.integer(nCluster[1L]), n_pts))
+        }
+
+        if (is.null(resolved_fun)) {
             message(wrongMessage)
-            node_data$color2 <- clusterFunction(dat, nCluster)$cluster
+            node_data$color2 <- .safe_kmeans_cluster(dat, n_k)
+        } else if (identical(resolved_fun, stats::kmeans)) {
+            node_data$color2 <- .safe_kmeans_cluster(dat, n_k)
+        } else {
+            node_data$color2 <- tryCatch(
+                expr = {
+                    cl_res <- resolved_fun(dat, n_k)
+                    if (is.list(cl_res) && !is.null(cl_res$cluster)) {
+                        cl_res$cluster
+                    } else if (is.list(cl_res) && !is.null(cl_res$clustering)) {
+                        cl_res$clustering
+                    } else {
+                        NULL
+                    }
+                },
+                error = function(e) {
+                    message(wrongMessage)
+                    .safe_kmeans_cluster(dat, n_k)
+                }
+            )
+            if (is.null(node_data$color2) || length(node_data$color2) != n_pts) {
+                message(wrongMessage)
+                node_data$color2 <- .safe_kmeans_cluster(dat, n_k)
+            }
         }
     }
     ## Keep color2 as the grouping key; the tag is display-only.
