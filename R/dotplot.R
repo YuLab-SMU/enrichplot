@@ -830,8 +830,8 @@ dotplot2 <- function(
     if (length(vars) != 2) {
         stop("vars should be of length 2.")
     }
-    object <- dplyr::filter(object, .data$Cluster %in% vars)
     d <- object@compareClusterResult
+    d <- d[d$Cluster %in% vars, , drop = FALSE]
     x <- normalize_measure_var(x)
     if (!x %in% colnames(d)) {
         if (identical(x, "FoldEnrichment")) {

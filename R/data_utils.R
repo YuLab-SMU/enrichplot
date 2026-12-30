@@ -115,30 +115,189 @@ get_term_mapping <- function(x) {
     )
 }
 
+.disambiguate_by_id <- function(df) {
+    ids <- as.character(df$ID)
+    descriptions <- as.character(df$Description)
+    if (length(ids) == 0L) {
+        return(descriptions)
+    }
+    u_pairs <- unique(data.frame(
+        ID = ids,
+        Description = descriptions,
+        stringsAsFactors = FALSE
+    ))
+    ambig <- unique(u_pairs$Description[duplicated(u_pairs$Description)])
+    if (length(ambig) > 0L) {
+        hit <- descriptions %in% ambig
+        descriptions[hit] <- paste0(descriptions[hit], " [", ids[hit], "]")
+    }
+    descriptions
+}
+
 resolve_term_rows <- function(x, terms) {
     mapping <- get_term_mapping(x)
-    idx <- integer()
+    terms <- as.character(terms)
+    terms <- terms[!is.na(terms)]
+    n_rows <- nrow(mapping)
+    if (length(terms) == 0L || n_rows == 0L) {
+        return(integer(0))
+    }
 
-    for (term in as.character(terms)) {
-        id_hits <- which(mapping$ID == term)
-        if (length(id_hits) > 0) {
-            idx <- c(idx, id_hits)
-            next
+    rows <- seq_len(n_rows)
+    build_index_env <- function(keys) {
+        non_empty <- nzchar(keys) & !is.na(keys)
+        if (!any(non_empty)) {
+            return(new.env(hash = TRUE, parent = emptyenv()))
         }
+        list2env(
+            split(rows[non_empty], keys[non_empty]),
+            hash = TRUE,
+            parent = emptyenv()
+        )
+    }
 
-        label_hits <- which(mapping$label == term)
-        if (length(label_hits) > 0) {
-            idx <- c(idx, label_hits)
-            next
+    id_env <- build_index_env(mapping$ID)
+    label_env <- build_index_env(mapping$label)
+    desc_env <- build_index_env(mapping$Description)
+
+    hits <- lapply(unique(terms), function(term) {
+        if (!nzchar(term)) {
+            id_h <- which(mapping$ID == "")
+            if (length(id_h) > 0L) return(id_h)
+            lb_h <- which(mapping$label == "")
+            if (length(lb_h) > 0L) return(lb_h)
+            return(which(mapping$Description == ""))
         }
+        h <- get0(term, envir = id_env, inherits = FALSE)
+        if (!is.null(h)) return(h)
+        h <- get0(term, envir = label_env, inherits = FALSE)
+        if (!is.null(h)) return(h)
+        h <- get0(term, envir = desc_env, inherits = FALSE)
+        if (!is.null(h)) return(h)
+        integer(0)
+    })
 
-        description_hits <- which(mapping$Description == term)
-        if (length(description_hits) > 0) {
-            idx <- c(idx, description_hits)
+    unique(unlist(hits, use.names = FALSE))
+}
+
+#' Subset enrichment categories uniformly across result classes
+#'
+#' Unified category selector supporting numeric top-N counts (including `Inf`
+#' and `0`), term IDs, disambiguated `"Description [ID]"` labels, or term
+#' descriptions, with optional per-group `split` selection.
+#'
+#' @param x An `enrichResult`, `gseaResult`, `nseaResult`,
+#'   `compareClusterResult`, `data.frame`, or named `list` of gene sets.
+#' @param showCategory Number of top categories to retain, `NULL` for all
+#'   categories, or a character vector of term IDs, descriptions, or labels.
+#' @param split Optional column name in `x` used to select top `showCategory`
+#'   categories within each group.
+#' @param includeAll Logical; for multi-cluster tables containing `Cluster` and
+#'   `ID` columns, retain all cluster rows matching the selected term IDs when
+#'   `TRUE`.
+#' @return A subsetted `list` when `x` is a gene-set list, or a subsetted
+#'   `data.frame` otherwise.
+#' @export
+subset_category <- function(
+    x,
+    showCategory = 5,
+    split = NULL,
+    includeAll = TRUE
+) {
+    check_input(x, arg_name = "x")
+    if (inherits(x, "list") && !is.data.frame(x)) {
+        if (is.null(showCategory)) {
+            return(x)
+        }
+        return(select_terms(x, showCategory)$geneSets)
+    }
+
+    df <- if (inherits(x, "compareClusterResult")) {
+        as.data.frame(x, stringsAsFactors = FALSE)
+    } else if (is.data.frame(x)) {
+        x
+    } else {
+        .result_data(x)
+    }
+
+    if (nrow(df) == 0L || is.null(showCategory)) {
+        return(df)
+    }
+
+    has_cluster <- "Cluster" %in% colnames(df)
+
+    top_n_block <- function(sub_df, n_spec) {
+        if (nrow(sub_df) == 0L) {
+            return(sub_df)
+        }
+        if (has_cluster) {
+            if ("pvalue" %in% colnames(sub_df)) {
+                sub_df <- arrange(sub_df, .data$pvalue)
+            } else if ("Count" %in% colnames(sub_df)) {
+                sub_df <- arrange(sub_df, desc(.data$Count))
+            }
+            n_take <- resolve_show_n(n_spec, nrow(sub_df))
+            if (is.na(n_take) || n_take <= 0L) {
+                return(sub_df[0L, , drop = FALSE])
+            }
+            return(
+                sub_df %>%
+                    group_by(.data$Cluster) %>%
+                    slice_head(n = n_take) %>%
+                    ungroup() %>%
+                    as.data.frame()
+            )
+        }
+        n_take <- resolve_show_n(n_spec, nrow(sub_df))
+        if (is.na(n_take) || n_take <= 0L) {
+            return(sub_df[0L, , drop = FALSE])
+        }
+        sub_df[seq_len(n_take), , drop = FALSE]
+    }
+
+    if (is.numeric(showCategory)) {
+        if (!is.null(split) && split %in% colnames(df)) {
+            lres <- base::split(df, as.character(df[[split]]))
+            lres <- lapply(lres, top_n_block, n_spec = showCategory)
+            res <- if (has_cluster) {
+                as.data.frame(bind_rows(lres))
+            } else {
+                do.call("rbind", lres)
+            }
+        } else {
+            res <- top_n_block(df, showCategory)
+        }
+    } else {
+        select_matches <- function(sub_df) {
+            if (nrow(sub_df) == 0L) {
+                return(sub_df)
+            }
+            if (all(c("ID", "Description") %in% colnames(sub_df))) {
+                idx <- resolve_term_rows(sub_df, showCategory)
+                return(sub_df[idx, , drop = FALSE])
+            }
+            if ("Description" %in% colnames(sub_df)) {
+                return(sub_df[sub_df$Description %in% showCategory, , drop = FALSE])
+            }
+            if ("ID" %in% colnames(sub_df)) {
+                return(sub_df[sub_df$ID %in% showCategory, , drop = FALSE])
+            }
+            sub_df[0L, , drop = FALSE]
+        }
+        if (!is.null(split) && split %in% colnames(df) && !has_cluster) {
+            lres <- base::split(df, as.character(df[[split]]))
+            res <- do.call("rbind", lapply(lres, select_matches))
+        } else {
+            res <- select_matches(df)
         }
     }
 
-    unique(idx)
+    if (isTRUE(includeAll) && has_cluster && "ID" %in% colnames(df)) {
+        if (nrow(res) > 0L) {
+            res <- df[df$ID %in% res$ID, , drop = FALSE]
+        }
+    }
+    res
 }
 
 get_term_labels <- function(x, ids) {
@@ -283,7 +442,11 @@ fc_readable <- function(x, foldChange = NULL) {
 overlap_ratio <- function(x, y) {
     x <- unique(unlist(x))
     y <- unique(unlist(y))
-    length(intersect(x, y)) / length(union(x, y))
+    u_len <- length(union(x, y))
+    if (u_len == 0L) {
+        return(0)
+    }
+    length(intersect(x, y)) / u_len
 }
 
 #' Calculate Jaccard similarity matrix
@@ -298,28 +461,56 @@ overlap_ratio <- function(x, y) {
         id <- names(gsetlist)
     }
     n <- length(id)
-    w <- matrix(NA, nrow = n, ncol = n)
     if (is.null(name)) {
         name <- id
     }
-    colnames(w) <- rownames(w) <- name
+    if (n == 0L) {
+        return(matrix(
+            numeric(0),
+            nrow = 0L,
+            ncol = 0L,
+            dimnames = list(name, name)
+        ))
+    }
 
-    # Vectorized computation: precompute all gene sets
-    gsets <- lapply(gsetlist[id], unique)
+    gsets <- lapply(gsetlist[id], function(g) {
+        if (is.null(g)) return(character(0))
+        ug <- unique(as.character(unlist(g, use.names = FALSE)))
+        ug[!is.na(ug)]
+    })
+    lens <- lengths(gsets)
+    all_genes <- unlist(gsets, use.names = FALSE)
+    if (length(all_genes) == 0L) {
+        jc_matrix <- matrix(0, nrow = n, ncol = n)
+        diag(jc_matrix) <- 1
+        colnames(jc_matrix) <- rownames(jc_matrix) <- name
+        return(jc_matrix)
+    }
 
-    # Use outer function for vectorized computation
-    jc_matrix <- outer(seq_len(n), seq_len(n), Vectorize(function(i, j) {
-        if (i == j) {
-            return(1)
-        }
-        overlap_ratio(gsets[[i]], gsets[[j]])
-    }))
+    u_genes <- unique(all_genes)
+    row_idx <- rep.int(seq_len(n), lens)
+    col_idx <- match(all_genes, u_genes)
+    if (requireNamespace("Matrix", quietly = TRUE)) {
+        B <- Matrix::sparseMatrix(
+            i = row_idx,
+            j = col_idx,
+            x = 1,
+            dims = c(n, length(u_genes))
+        )
+        inter <- as.matrix(Matrix::tcrossprod(B))
+    } else {
+        dense_B <- matrix(0, nrow = n, ncol = length(u_genes))
+        dense_B[cbind(row_idx, col_idx)] <- 1
+        inter <- tcrossprod(dense_B)
+    }
 
-    # Ensure symmetry
-    jc_matrix[lower.tri(jc_matrix)] <- t(jc_matrix)[lower.tri(t(jc_matrix))]
+    union_mat <- outer(lens, lens, "+") - inter
+    jc_matrix <- matrix(0, nrow = n, ncol = n)
+    pos_union <- union_mat > 0
+    jc_matrix[pos_union] <- inter[pos_union] / union_mat[pos_union]
+    diag(jc_matrix) <- 1
 
     colnames(jc_matrix) <- rownames(jc_matrix) <- name
-
     return(jc_matrix)
 }
 
@@ -332,6 +523,10 @@ overlap_ratio <- function(x, y) {
 prepare_pie_gene <- function(y) {
     ## Input validation
     check_input(y, type = "data.frame", arg_name = "y")
+
+    if (all(c("ID", "Description") %in% colnames(y)) && nrow(y) > 0L) {
+        y$Description <- .disambiguate_by_id(y)
+    }
 
     require_suggested(c('tibble', 'tidyr'), 'for `prepare_pie_gene()`.')
     gene_pie <- tibble::as_tibble(y[, c("Cluster", "Description", "geneID")])
@@ -351,6 +546,10 @@ prepare_pie_category <- function(enrichDf, pie = "equal") {
     pie <- match.arg(pie, c("equal", "count", "Count"))
     if (pie == "count") {
         pie <- "Count"
+    }
+
+    if (all(c("ID", "Description") %in% colnames(enrichDf)) && nrow(enrichDf) > 0L) {
+        enrichDf$Description <- .disambiguate_by_id(enrichDf)
     }
 
     pie_data <- enrichDf[, c("Cluster", "Description", "Count")]

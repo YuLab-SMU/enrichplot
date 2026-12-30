@@ -94,32 +94,17 @@ ridgeplot.gseaResult <- function(
         orderBy <- "NES"
     }
     
-    ## Optimized category selection
-    if (inherits(showCategory, 'numeric')) {
-        selected <- seq_len(min(showCategory, nrow(x@result)))
-    } else if (inherits(showCategory, "character")) {
-        ii <- match(showCategory, x@result$Description)
-        if (all(is.na(ii))) {
-            ii <- match(showCategory, x@result$ID)
-        }
-        ii <- ii[!is.na(ii)]
-        if (length(ii) == 0) {
-            yulab_warn("No matching categories found, using first 10",
-                          class = "category_warning")
-            ii <- seq_len(min(10, nrow(x@result)))
-        }
-        selected <- x@result[ii, "ID"]
-    } else {
-        yulab_warn("showCategory should be a number of pathways or a vector of selected pathways",
-                       class = "parameter_warning")
-        selected <- seq_len(min(10, nrow(x@result)))
+    result_df <- .result_data(x)
+    if (nrow(result_df) == 0L) {
+        yulab_abort("No GSEA pathways available for `ridgeplot()`.")
     }
+    selected_ids <- resolve_mnsea_ridge_ids(x, showCategory = showCategory)
 
-    ## Optimized gene set extraction
+    ## Optimized gene set extraction (always indexed by character pathway IDs)
     if (core_enrichment) {
-        gs2id <- geneInCategory(x)[selected]
+        gs2id <- geneInCategory(x)[selected_ids]
     } else {
-        gs2id <- x@geneSets[names(x@geneSets) %in% selected]
+        gs2id <- x@geneSets[selected_ids]
     }
 
     ## Optimized gene name mapping
@@ -137,10 +122,10 @@ ridgeplot.gseaResult <- function(
     })
 
     ids <- names(gs2val)
-    i <- match(ids, x$ID)
-    labels <- x$Description[i]
-    fill_values <- x[i, fill]
-    order_values <- x@result[[orderBy]][i]
+    i <- match(ids, result_df$ID)
+    labels <- unname(get_term_labels(result_df, ids))
+    fill_values <- result_df[[fill]][i]
+    order_values <- result_df[[orderBy]][i]
 
     pruned <- prune_ridgeplot_groups(
         gs2val = gs2val,
